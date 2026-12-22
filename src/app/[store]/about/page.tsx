@@ -12,8 +12,7 @@ export default async function Page({ params }: { params: Promise<{ store: string
   const b = `/${store.slug}`;
   return (<>
     <div className="wrap page-hero">
-      <p className="crumbs"><Link href={b}>Home</Link> / About</p>
-      <p className="eyebrow" style={{ marginTop: "1rem" }}>{store.story.eyebrow}</p>
+      <p className="crumbs"><Link href={b}>Rooms</Link> / About</p>
       <h1 className="display">{store.story.title}</h1>
       <p>{store.tagline}</p>
     </div>
@@ -27,7 +26,7 @@ export default async function Page({ params }: { params: Promise<{ store: string
     </section>
     <Marquee items={store.theme.marquee} />
     <section className="section wrap">
-      <SectionHead eyebrow="What we stand for" title="Our values" />
+      <SectionHead title="Four rules we build by." />
       <div className="grid-3">
         {store.values.map((v, i) => (
           <Reveal key={v.title} delay={i * 80}><div className="value" style={{ borderTopColor: "var(--accent)" }}>
@@ -37,7 +36,7 @@ export default async function Page({ params }: { params: Promise<{ store: string
       </div>
     </section>
     <section className="section wrap" style={{ paddingTop: 0 }}>
-      <SectionHead eyebrow="Customers" title="In their words" href={`${b}/shop`} linkText="Shop bestsellers" />
+      <SectionHead title="In their words — sample quotes." href={`${b}/shop`} linkText="See all ten pieces" />
       <div className="grid-3">
         {store.testimonials.map((t, i) => (
           <Reveal key={t.name} delay={i * 80}><figure className="testi">
@@ -47,7 +46,7 @@ export default async function Page({ params }: { params: Promise<{ store: string
         ))}
       </div>
       <div style={{ textAlign: "center", marginTop: "3.5rem" }}>
-        <Link className="btn accent" href={`${b}/shop`}>Shop the collection →</Link>
+        <Link className="btn accent" href={`${b}/shop`}>See all ten pieces →</Link>
       </div>
     </section>
     <Newsletter store={store} />

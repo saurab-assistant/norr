@@ -12,16 +12,16 @@ export default async function Page({ params }: { params: Promise<{ store: string
   const [first, ...rest] = store.articles;
   return (<>
     <div className="wrap page-hero">
-      <p className="crumbs"><Link href={b}>Home</Link> / Journal</p>
-      <h1 className="display">The {store.brand} journal</h1>
-      <p>Guides, stories and behind-the-scenes notes from the {store.brand} team.</p>
+      <p className="crumbs"><Link href={b}>Rooms</Link> / Journal</p>
+      <h1 className="display">Measuring guides &amp; workshop notes.</h1>
+      <p>Wall widths, timber choices and light at 2700K — the numbers behind the catalogue.</p>
     </div>
     <div className="wrap" style={{ paddingBottom: "5rem" }}>
       <Reveal><article className="story" style={{ marginBottom: "4rem" }}>
         <Link href={`${b}/journal/${first.slug}`} className="img" style={{ display: "block" }}>
           <Image src={first.image} alt={first.title} fill sizes="(max-width:900px) 92vw, 45vw" priority /></Link>
         <div>
-          <p className="meta">Featured · {first.date} · {first.readMins} min read</p>
+          <p className="meta">{first.date} · {first.readMins} min read</p>
           <h2 className="display">{first.title}</h2><p>{first.excerpt}</p>
           <p style={{ marginTop: "1.2rem" }}><Link className="btn" href={`${b}/journal/${first.slug}`}>Read the story</Link></p>
         </div>

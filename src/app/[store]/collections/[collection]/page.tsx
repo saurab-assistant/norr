@@ -15,13 +15,13 @@ export default async function Page({ params }: { params: Promise<{ store: string
   const others = store.collections.filter(c => c.slug !== cslug);
   return (<>
     <div className="wrap page-hero">
-      <p className="crumbs"><Link href={`/${store.slug}`}>Home</Link> / <Link href={`/${store.slug}/shop`}>Shop</Link> / {col.name}</p>
+      <p className="crumbs"><Link href={`/${store.slug}`}>Rooms</Link> / <Link href={`/${store.slug}/shop`}>Pieces</Link> / {col.name}</p>
       <h1 className="display">{col.name}</h1>
       <p>{col.tagline} — {products.length} piece{products.length === 1 ? "" : "s"} in this collection.</p>
     </div>
     <div className="wrap" style={{ paddingBottom: "3rem" }}><ShopGrid store={store} products={products} showCollections={false} /></div>
     <section className="section wrap" style={{ paddingTop: "1rem" }}>
-      <h2 className="display" style={{ fontSize: "2.2rem", marginBottom: "1.8rem" }}>Explore other collections</h2>
+      <h2 className="display" style={{ marginBottom: "1.8rem" }}>Other collections.</h2>
       <div className="grid-3">
         {others.map(c => (
           <Link key={c.slug} className="tile" href={`/${store.slug}/collections/${c.slug}`}>

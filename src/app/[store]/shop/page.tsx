@@ -9,9 +9,9 @@ export default async function Page({ params }: { params: Promise<{ store: string
   const store = getStore((await params).store); if (!store) notFound();
   return (<>
     <div className="wrap page-hero">
-      <p className="crumbs"><Link href={`/${store.slug}`}>Home</Link> / Shop</p>
-      <h1 className="display">Shop all {store.industry.toLowerCase()}</h1>
-      <p>{store.tagline} {store.products.length} products — filter by type, collection or price. Free shipping over ${store.freeShipOver}.</p>
+      <p className="crumbs"><Link href={`/${store.slug}`}>Rooms</Link> / Pieces</p>
+      <h1 className="display">All ten pieces, measured.</h1>
+      <p>{store.tagline} Filter by room, material, max width or lead time. Free delivery over ${store.freeShipOver}.</p>
     </div>
     <div className="wrap" style={{ paddingBottom: "5rem" }}><ShopGrid store={store} products={store.products} /></div>
     <Newsletter store={store} />

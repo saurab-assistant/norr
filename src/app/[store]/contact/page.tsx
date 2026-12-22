@@ -9,9 +9,9 @@ export default async function Page({ params }: { params: Promise<{ store: string
   const b = `/${store.slug}`;
   return (<>
     <div className="wrap page-hero">
-      <p className="crumbs"><Link href={b}>Home</Link> / Contact</p>
-      <h1 className="display">Talk to {store.brand}</h1>
-      <p>Questions about an order, a product, or sizing? We reply within one business day.</p>
+      <p className="crumbs"><Link href={b}>Rooms</Link> / Contact</p>
+      <h1 className="display">Ask us about a measurement.</h1>
+      <p>Doorway too narrow, wall too short, finish undecided? We reply within one business day.</p>
     </div>
     <div className="wrap contact-grid">
       <div className="contact-info">

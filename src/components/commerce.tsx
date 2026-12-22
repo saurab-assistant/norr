@@ -4,10 +4,42 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Product, Store } from "../lib/types";
 import { useCart } from "../lib/cart";
-import { money, stars } from "../lib/format";
+import { money } from "../lib/format";
+import { assemblyLabel, dimsLabel, leadFor, OPTION_DOT, packageLabel, ROOM_LABEL } from "../lib/furniture";
 import { variantPrice } from "../lib/pricing";
 import { ProductCard } from "./product";
 
+
+function DimensionElevation({ product }: { product: Product }) {
+  const { w, d, h } = product.dims;
+  // Front elevation scaled to fit a 320x220 box; labels from data only.
+  const scale = Math.min(240 / w, 150 / h);
+  const rw = Math.max(36, w * scale), rh = Math.max(18, h * scale);
+  const x0 = (320 - rw) / 2, y0 = 190 - rh;
+  const seatY = product.seatH ? 190 - product.seatH * scale : null;
+  return (
+    <figure className="elevation">
+      <svg viewBox="0 0 320 228" role="img" aria-label={`Dimension drawing: ${product.name}, ${dimsLabel(product)}${product.seatH ? `, seat height ${product.seatH} centimetres` : ""}, depth ${d} centimetres`}>
+        <line x1={x0} y1={y0 - 16} x2={x0 + rw} y2={y0 - 16} className="elev-line" />
+        <line x1={x0} y1={y0 - 21} x2={x0} y2={y0 - 11} className="elev-line" />
+        <line x1={x0 + rw} y1={y0 - 21} x2={x0 + rw} y2={y0 - 11} className="elev-line" />
+        <text x={160} y={y0 - 24} textAnchor="middle" className="elev-text">{product.round ? `Ø${w}` : w} cm{product.extendsTo ? ` → ${product.extendsTo}` : ""}</text>
+        <rect x={x0} y={y0} width={rw} height={rh} className="elev-body" />
+        {seatY !== null && <>
+          <line x1={x0} y1={seatY} x2={x0 + rw} y2={seatY} className="elev-seat" />
+          <text x={x0 + rw - 6} y={seatY - 6} textAnchor="end" className="elev-text">seat {product.seatH} cm</text>
+        </>}
+        <line x1={x0 - 16} y1={y0} x2={x0 - 16} y2={190} className="elev-line" />
+        <line x1={x0 - 21} y1={y0} x2={x0 - 11} y2={y0} className="elev-line" />
+        <line x1={x0 - 21} y1={190} x2={x0 - 11} y2={190} className="elev-line" />
+        <text x={x0 - 24} y={(y0 + 190) / 2} textAnchor="middle" className="elev-text" transform={`rotate(-90 ${x0 - 24} ${(y0 + 190) / 2})`}>{h} cm</text>
+        <line x1={24} y1={190} x2={296} y2={190} className="elev-floor" />
+        <text x={160} y={216} textAnchor="middle" className="elev-text">Depth {d} cm · front elevation</text>
+      </svg>
+      <figcaption>{dimsLabel(product)}{product.seatH ? ` · seat height ${product.seatH} cm` : ""} · {packageLabel(product)}</figcaption>
+    </figure>
+  );
+}
 
 export function PdpBuy({ store, product }: { store: Store; product: Product }) {
   const { add, toggleWish, isWished, showToast } = useCart();
@@ -15,17 +47,15 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
   const [qty, setQtyLocal] = useState(1);
   const [sel, setSel] = useState<string[]>(product.variants.map(v => v.options[0]));
   const [added, setAdded] = useState(false);
-  const [zoom, setZoom] = useState(false);
-  const [origin, setOrigin] = useState("50% 50%");
   const [showBar, setShowBar] = useState(false);
   const buyRef = useRef<HTMLDivElement>(null);
   const touchX = useRef<number | null>(null);
   const wished = isWished(product.slug);
   const variantLabel = product.variants.map((v, i) => `${v.name}: ${sel[i]}`).join(" · ");
   const unitPrice = variantPrice(product.price, product.variants, sel);
-  const comparePrice = product.compareAt ? variantPrice(product.compareAt, product.variants, sel) : undefined;
   const n = product.images.length;
   const step = (d: number) => setImg((img + d + n) % n);
+  const room = product.rooms[0];
 
   useEffect(() => {
     const el = buyRef.current; if (!el) return;
@@ -40,17 +70,14 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
 
   return (
     <div className="pdp">
-      <div>
-        <div className={`gallery-main ${zoom ? "zooming" : ""}`}
-          onMouseMove={e => { const r = e.currentTarget.getBoundingClientRect(); setOrigin(`${(e.clientX - r.left) / r.width * 100}% ${(e.clientY - r.top) / r.height * 100}%`); }}
-          onMouseEnter={() => { if (window.matchMedia("(hover:hover)").matches) setZoom(true); }}
-          onMouseLeave={() => setZoom(false)}
+      <div className="pdp-media">
+        <div className="gallery-main"
           onTouchStart={e => { touchX.current = e.touches[0].clientX; }}
           onTouchEnd={e => { if (touchX.current === null) return; const dx = e.changedTouches[0].clientX - touchX.current; if (Math.abs(dx) > 42) step(dx < 0 ? 1 : -1); touchX.current = null; }}>
           {product.images.map((src, i) => (
-            <Image key={src + i} className={`gal-img ${i === img ? "on" : ""}`} src={src} alt={i === img ? `${product.name} — view ${i + 1}` : ""} fill sizes="(max-width:900px) 92vw, 50vw" priority={i === 0} style={{ transformOrigin: origin }} aria-hidden={i !== img} />
+            <Image key={src + i} className={`gal-img ${i === img ? "on" : ""}`} src={src} alt={i === img ? `${product.name} — view ${i + 1}` : ""} fill sizes="(max-width:900px) 92vw, 50vw" priority={i === 0} aria-hidden={i !== img} />
           ))}
-          {product.badge && <span className="badge gal-badge">{product.badge}</span>}
+          
           {n > 1 && <>
             <button className="gal-arrow prev" aria-label="Previous image" onClick={() => step(-1)}>‹</button>
             <button className="gal-arrow next" aria-label="Next image" onClick={() => step(1)}>›</button>
@@ -59,28 +86,36 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
         </div>
         {n > 1 && (
           <div className="thumbs">{product.images.map((src, i) => (
-            <button key={i} className={`thumb ${img === i ? "on" : ""}`} onClick={() => setImg(i)} onMouseEnter={() => setImg(i)} aria-label={`View image ${i + 1} of ${product.name}`} aria-pressed={img === i}>
+            <button key={i} className={`thumb ${img === i ? "on" : ""}`} onClick={() => setImg(i)} aria-label={`View image ${i + 1} of ${product.name}`} aria-pressed={img === i}>
               <Image src={src} alt="" fill sizes="84px" /></button>
           ))}</div>
         )}
+        <DimensionElevation product={product} />
+        <p className="pdp-room-link"><Link className="link-arrow" href={`/${store.slug}#room-${room}`}>See it in the {ROOM_LABEL[room].toLowerCase()} room →</Link></p>
       </div>
       <div className="pdp-info">
-        <p className="crumbs"><Link href={`/${store.slug}`}>Home</Link> / <Link href={`/${store.slug}/shop`}>Shop</Link> / <Link href={`/${store.slug}/collections/${product.collection}`}>{store.collections.find(c => c.slug === product.collection)?.name || product.collection}</Link> / {product.name}</p>
+        <p className="crumbs"><Link href={`/${store.slug}`}>Rooms</Link> / <Link href={`/${store.slug}/shop`}>Pieces</Link> / <Link href={`/${store.slug}/collections/${product.collection}`}>{store.collections.find(c => c.slug === product.collection)?.name || product.collection}</Link> / {product.name}</p>
         <h1 className="display">{product.name}</h1>
-        <p className="rating">{stars(product.rating)} <span>{product.rating} · <a className="link-arrow" href="#reviews">{product.reviews} reviews</a></span></p>
-        <p className="price" style={{ marginTop: ".8rem" }} aria-live="polite">{comparePrice && <s>{money(comparePrice)}</s>}<span key={unitPrice} className="price-tick">{money(unitPrice)}</span>
-          {comparePrice && <span style={{ color: "var(--accent)", fontSize: ".95rem", marginLeft: ".6rem" }}>Save {money(comparePrice - unitPrice)}</span>}</p>
+        <p className="pdp-short">{product.short}</p>
+        <p className="price" aria-live="polite"><span>{money(unitPrice)}</span></p>
         <p className="desc">{product.description}</p>
-        {product.stock === "low" && <p className="stock-low">● Low stock — order soon to avoid disappointment</p>}
+        {product.stock === "low" && <p className="stock-low">Made in small batches — lead time below is the honest wait.</p>}
+        <div className="swatch-note">
+          <span>Not sure on finish?</span>
+          <Link href={`/${store.slug}#materials`}>Order free swatches first →</Link>
+        </div>
         {product.variants.map((v, vi) => (
-          <fieldset className="variant-group" key={v.name} style={{ border: "none" }}>
+          <fieldset className="variant-group" key={v.name}>
             <legend className="vlabel">{v.name}: <span>{sel[vi]}</span></legend>
             <div className="opts">{v.options.map(o => (
               <button key={o} className={`opt ${sel[vi] === o ? "on" : ""}`} aria-pressed={sel[vi] === o}
-                onClick={() => setSel(sel.map((x, i) => i === vi ? o : x))}>{o}</button>
+                onClick={() => setSel(sel.map((x, i) => i === vi ? o : x))}>
+                {OPTION_DOT[o] && <i className="opt-dot" style={{ background: OPTION_DOT[o] }} aria-hidden="true" />}{o}
+              </button>
             ))}</div>
           </fieldset>
         ))}
+        <p className="lead-line" aria-live="polite"><b>{leadFor(product, sel)}</b> for {variantLabel.toLowerCase()}.</p>
         <div className="qty-row" ref={buyRef}>
           <div className="qty" aria-label="Quantity">
             <button aria-label="Decrease quantity" onClick={() => setQtyLocal(Math.max(1, qty - 1))}>−</button>
@@ -88,23 +123,33 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
             <button aria-label="Increase quantity" onClick={() => setQtyLocal(Math.min(99, qty + 1))}>+</button>
           </div>
           <button className={`btn accent ${added ? "added" : ""}`} onClick={doAdd} aria-live="polite">
-            {added ? "Added to cart ✓" : `Add to cart — ${money(unitPrice * qty)}`}
+            {added ? "Added to bag ✓" : `Add to bag — ${money(unitPrice * qty)}`}
           </button>
-          <button className="btn ghost wish-btn" aria-pressed={wished} aria-label={wished ? "Remove from wishlist" : "Save to wishlist"} onClick={() => { toggleWish(product.slug); showToast(wished ? "Removed from wishlist" : "Saved to wishlist"); }}>
-            <svg key={String(wished)} className="heart" width="20" height="20" viewBox="0 0 24 24" fill={wished ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 20.5C7 16.5 3.5 13.2 3.5 9.3 3.5 6.4 5.7 4.5 8.2 4.5c1.6 0 3 .8 3.8 2.1.8-1.3 2.2-2.1 3.8-2.1 2.5 0 4.7 1.9 4.7 4.8 0 3.9-3.5 7.2-8.5 11.2Z" /></svg>
+          <button className="btn ghost wish-btn" aria-pressed={wished} aria-label={wished ? "Remove from saved pieces" : "Save this piece"} onClick={() => { toggleWish(product.slug); showToast(wished ? "Removed from saved pieces" : "Saved — find it under the heart"); }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill={wished ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 20.5C7 16.5 3.5 13.2 3.5 9.3 3.5 6.4 5.7 4.5 8.2 4.5c1.6 0 3 .8 3.8 2.1.8-1.3 2.2-2.1 3.8-2.1 2.5 0 4.7 1.9 4.7 4.8 0 3.9-3.5 7.2-8.5 11.2Z" /></svg>
           </button>
         </div>
+        <div className="spec-table" role="table" aria-label="Measurements and delivery">
+          <p role="row"><span>Dimensions</span><b>{dimsLabel(product)}{product.extendsTo ? `, extends to ${product.extendsTo} cm` : ""}</b></p>
+          {product.seatH && <p role="row"><span>Seat height</span><b>{product.seatH} cm</b></p>}
+          <p role="row"><span>Lead time</span><b>{leadFor(product, sel)}</b></p>
+          <p role="row"><span>Package</span><b>{packageLabel(product)}</b></p>
+          <p role="row"><span>Doorway check</span><b>Largest box {product.package.dims} — measure door, stair turn and lift against it</b></p>
+          <p role="row"><span>Assembly</span><b>{assemblyLabel(product)}</b></p>
+          <p role="row"><span>Materials</span><b>{product.materials.join(" · ")}</b></p>
+          <p role="row"><span>Rooms</span><b>{product.rooms.map(r => ROOM_LABEL[r]).join(" · ")}</b></p>
+        </div>
         <div className="trust">
-          <div><b>Free shipping</b>Orders over {money(store.freeShipOver)} · arrives in 3–5 business days</div>
-          <div><b>60-day returns</b>Free, no-questions returns within 60 days</div>
-          <div><b>Secure checkout</b>Demo checkout, no real charge</div>
+          <div><b>60-day trial</b>Live with it; free collection and full refund if not right</div>
+          <div><b>10-year frame warranty</b>Spare parts kept for 10 years after a design retires</div>
+          <div><b>Delivery</b>Free over {money(store.freeShipOver)} · flat {money(store.shipFlat)} below</div>
         </div>
         <ul className="details-list">{product.details.map(d => <li key={d}>{d}</li>)}</ul>
       </div>
       {showBar && <div className="sticky-atc show">
         <div className="sticky-atc-in wrap">
-          <div className="sticky-meta"><b>{product.name}</b><span>{money(unitPrice)}</span></div>
-          <button className={`btn accent ${added ? "added" : ""}`} onClick={doAdd}>{added ? "Added ✓" : "Add to cart"}</button>
+          <div className="sticky-meta"><b>{product.name}</b><span>{dimsLabel(product)} · {money(unitPrice)}</span></div>
+          <button className={`btn accent ${added ? "added" : ""}`} onClick={doAdd}>{added ? "Added ✓" : "Add to bag"}</button>
         </div>
       </div>}
     </div>
@@ -114,13 +159,13 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
 export function ProductReviews({ store, product }: { store: Store; product: Product }) {
   return (
     <section className="section wrap" id="reviews" style={{ paddingTop: 0 }}>
-      <div className="section-head"><div><p className="eyebrow">Reviews</p>
-        <h2 className="display">{product.rating} from {product.reviews} customers</h2></div></div>
+      <div className="section-head"><h2 className="display">Sample reviews for the {product.name}.</h2></div>
+      <p className="section-sub">Concept store — illustrative quotes, not collected reviews.</p>
       <div className="grid-3">
         {store.testimonials.map(t => (
           <figure className="testi" key={t.name}>
-            <p className="rating">{stars(5)}</p><p>“{t.quote}”</p>
-            <figcaption className="who"><b>{t.name}</b> · {t.role} · Verified buyer</figcaption>
+            <p>“{t.quote}”</p>
+            <figcaption className="who"><b>{t.name}</b> · {t.role}</figcaption>
           </figure>
         ))}
       </div>
@@ -209,9 +254,9 @@ export function CheckoutView({ store }: { store: Store }) {
   if (order) return (
     <div className="confirm">
       <div className="tick">✓</div>
-      <p className="eyebrow">Order {order}</p>
+      <p className="meta">Order {order}</p>
       <h1 className="display">Thank you, {f.name.split(" ")[0]}.</h1>
-      <p>Your {store.brand} order is confirmed (demo checkout — no payment was taken). A receipt would be sent to <b>{f.email}</b>. Estimated delivery: <b>3–5 business days</b> to {f.address}, {f.city} {f.postcode}.</p>
+      <p>Your {store.brand} order is confirmed (demo checkout — no payment was taken). A receipt would be sent to <b>{f.email}</b>. Lead times are stated per piece and finish on each product page; a firm date would be emailed before dispatch to {f.address}, {f.city} {f.postcode}.</p>
       {snapshot && <div className="confirm-summary">
         {snapshot.items.map(i => <div className="sum-row" key={i.key}><span>{i.name} · {i.variant} × {i.qty}</span><span>{money(i.price * i.qty)}</span></div>)}
         {snapshot.discount > 0 && <div className="sum-row"><span>Discount</span><span>−{money(snapshot.discount)}</span></div>}
@@ -306,7 +351,7 @@ export function SearchView({ store, initial = "" }: { store: Store; initial?: st
   const results = useMemo(() => {
     const s = q.trim().toLowerCase(); if (!s) return store.products;
     const terms = s.split(/\s+/);
-    return store.products.filter(p => { const hay = [p.name, p.short, p.description, p.collection, ...p.tags].join(" ").toLowerCase(); return terms.every(t => hay.includes(t)); });
+    return store.products.filter(p => { const hay = [p.name, p.short, p.description, p.collection, ...p.tags, ...p.materials, ...p.rooms, dimsLabel(p)].join(" ").toLowerCase(); return terms.every(t => hay.includes(t)); });
   }, [q, store]);
   const articles = useMemo(() => {
     const s = q.trim().toLowerCase(); if (!s) return [];
@@ -316,14 +361,14 @@ export function SearchView({ store, initial = "" }: { store: Store; initial?: st
     <div>
       <form className="search-big" onSubmit={e => e.preventDefault()} role="search">
         <label htmlFor="search-q" style={{ position: "absolute", left: "-9999px" }}>Search {store.brand}</label>
-        <input id="search-q" className="input" placeholder={`Search ${store.brand}…`} value={q} onChange={e => setQ(e.target.value)} autoFocus />
+        <input id="search-q" className="input" placeholder="Search by piece, material, room or size — try “oak” or “210”" value={q} onChange={e => setQ(e.target.value)} autoFocus />
         {q && <button type="button" className="btn ghost" onClick={() => setQ("")}>Clear</button>}
       </form>
       <div className="chips" style={{ margin: "1.4rem 0 2.4rem" }}>
         <span className="muted" style={{ alignSelf: "center", fontSize: ".9rem" }}>Popular:</span>
         {store.filters.slice(0, 5).map(f => <button key={f} className="chip" onClick={() => setQ(f)}>{f}</button>)}
       </div>
-      <p className="muted" role="status" style={{ marginBottom: "1.6rem" }}>{q ? `${results.length} product${results.length === 1 ? "" : "s"} for “${q}”` : "Browse everything"}</p>
+      <p className="muted" role="status" style={{ marginBottom: "1.6rem" }}>{q ? `${results.length} piece${results.length === 1 ? "" : "s"} for “${q}”` : "All ten pieces"}</p>
       {results.length === 0 ? (
         <div className="empty"><h3>No matches for “{q}”</h3><p>Check the spelling, try one of these, or browse the full collection.</p>
           <div className="chips" style={{ justifyContent: "center", marginTop: "1.4rem" }}>
@@ -344,8 +389,8 @@ export function WishlistView({ store }: { store: Store }) {
   const { wishlist, add, setDrawerOpen, showToast } = useCart();
   const products = store.products.filter(p => wishlist.includes(p.slug));
   if (products.length === 0) return (
-    <div className="empty"><h3>Your wishlist is empty</h3><p>Tap the ♡ on any product to save it here for later.</p>
-      <p style={{ marginTop: "1.6rem" }}><Link className="btn" href={`/${store.slug}/shop`}>Discover products</Link></p></div>
+    <div className="empty"><h3>No saved pieces yet</h3><p>Tap the heart on any piece to save it here. Dimensions and fit tags travel with it.</p>
+      <p style={{ marginTop: "1.6rem" }}><Link className="btn" href={`/${store.slug}/shop`}>See all ten pieces</Link></p></div>
   );
   return (<>
     <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "1.6rem" }}>
@@ -356,7 +401,7 @@ export function WishlistView({ store }: { store: Store }) {
         if (sized.length) showToast(`${ready.length} added — ${sized.length} need a size/shade choice on their product page`);
         if (ready.length) setDrawerOpen(true);
       }}>
-        Add all to cart
+        Add all to bag
       </button>
     </div>
     <div className="grid-products">{products.map((p, i) => <ProductCard key={p.slug} store={store} product={p} delay={(i % 4) * 70} />)}</div>

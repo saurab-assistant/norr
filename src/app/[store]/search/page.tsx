@@ -10,8 +10,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return (
     <div className="wrap" style={{ paddingBottom: "5rem" }}>
       <div className="page-hero">
-        <p className="crumbs"><Link href={`/${store.slug}`}>Home</Link> / Search</p>
-        <h1 className="display">Search {store.brand}</h1>
+        <p className="crumbs"><Link href={`/${store.slug}`}>Rooms</Link> / Search</p>
+        <h1 className="display">Search ten pieces.</h1>
       </div>
       <SearchView store={store} initial={q || ""} />
     </div>

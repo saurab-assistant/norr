@@ -13,13 +13,12 @@ export function Newsletter({ store }: { store: Store }) {
   };
   return (
     <section className="newsletter"><div className="wrap">
-      <p className="eyebrow">The inner circle</p>
       <h2 className="display">{store.newsletter.title}</h2>
       <p>{store.newsletter.sub}</p>
       <form className="news-form" onSubmit={submit} noValidate>
         <label className="sr-only" htmlFor={`nl-${store.slug}`} style={{ position: "absolute", left: "-9999px" }}>Email address</label>
         <input id={`nl-${store.slug}`} className="input" type="email" required aria-required="true" aria-invalid={err} aria-describedby={msg ? `nl-${store.slug}-msg` : undefined} placeholder="your@email.com" value={email} onChange={e => { setEmail(e.target.value); if (err) { setErr(false); setMsg(""); } }} autoComplete="email" />
-        <button className="btn accent" type="submit">Join &amp; save {store.promoPct}%</button>
+        <button className="btn accent" type="submit">Join — save {store.promoPct}%</button>
       </form>
       {msg && <p id={`nl-${store.slug}-msg`} className={`form-msg ${err ? "err" : "ok"}`} role={err ? "alert" : "status"}>{msg}</p>}
     </div></section>
@@ -83,5 +82,55 @@ export function FaqList({ store }: { store: Store }) {
         </div>
       ))}
     </div>
+  );
+}
+
+export const SWATCHES = [
+  { id: "oak", label: "Oak", note: "Solid, oil finish", image: "/img/nr-mat-oak.webp" },
+  { id: "walnut", label: "Walnut", note: "Solid, oil finish", image: "/img/nr-mat-walnut.webp" },
+  { id: "wool", label: "Wool", note: "Oat / slate / moss", image: "/img/nr-mat-wool.webp" },
+  { id: "linen", label: "Linen", note: "Stone, washable", image: "/img/nr-mat-linen.webp" },
+] as const;
+
+/* Free-swatch demo form: pick up to 4, leave an email. Nothing is sent. */
+export function SwatchForm() {
+  const [picked, setPicked] = useState<string[]>(["oak", "wool"]);
+  const [email, setEmail] = useState("");
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState(false);
+  const toggle = (id: string) => {
+    setPicked(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+    if (msg) { setMsg(""); setErr(false); }
+  };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (picked.length === 0) { setErr(true); setMsg("Pick at least one swatch."); return; }
+    if (!emailOk(email)) { setErr(true); setMsg("Please enter a valid email address."); return; }
+    const names = SWATCHES.filter(s => picked.includes(s.id)).map(s => s.label).join(", ");
+    setErr(false);
+    setMsg(`${names} swatches would be posted free to ${email}. (Demo form — nothing was sent.)`);
+  };
+  return (
+    <form className="swatch-form" onSubmit={submit} noValidate>
+      <fieldset className="swatch-pick">
+        <legend>Choose up to 4 free swatches</legend>
+        <div className="swatch-options">
+          {SWATCHES.map(s => (
+            <label key={s.id} className={`swatch-option ${picked.includes(s.id) ? "on" : ""}`}>
+              <input type="checkbox" checked={picked.includes(s.id)} onChange={() => toggle(s.id)} />
+              <span>{s.label}</span><small>{s.note}</small>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="swatch-row">
+        <label className="sr-only" htmlFor="swatch-email">Email address</label>
+        <input id="swatch-email" className="input" type="email" placeholder="your@email.com" value={email}
+          aria-invalid={err} aria-describedby={msg ? "swatch-msg" : undefined}
+          onChange={e => { setEmail(e.target.value); if (err) { setErr(false); setMsg(""); } }} autoComplete="email" />
+        <button className="btn accent" type="submit">Post my free swatches</button>
+      </div>
+      {msg && <p id="swatch-msg" className={`form-msg ${err ? "err" : "ok"}`} role={err ? "alert" : "status"}>{msg}</p>}
+    </form>
   );
 }

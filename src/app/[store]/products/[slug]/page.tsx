@@ -16,7 +16,7 @@ export default async function Page({ params }: { params: Promise<{ store: string
   return (<>
     <div className="wrap"><PdpBuy store={store} product={product} /></div>
     <section className="section wrap" style={{ paddingTop: "1rem" }}>
-      <SectionHead eyebrow="Complete the look" title="You may also like" href={`/${store.slug}/shop`} />
+      <SectionHead title="Same room, same tape measure." href={`/${store.slug}/shop`} linkText="All ten pieces" />
       <div className="grid-products">{related.map((p, i) => <ProductCard key={p.slug} store={store} product={p} delay={i * 70} />)}</div>
     </section>
     <ProductReviews store={store} product={product} />

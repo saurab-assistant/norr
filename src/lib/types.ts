@@ -1,6 +1,7 @@
 export type HeroVariant = "split" | "fullbleed" | "centered" | "asymmetric" | "cinematic" | "poster";
 export type HeaderVariant = "classic" | "centered" | "minimal" | "bold";
 export type CardVariant = "editorial" | "minimal" | "bold" | "soft";
+export type RoomId = "living" | "dining" | "work";
 
 export interface Theme {
   bg: string; surface: string; ink: string; muted: string; accent: string; accentInk: string;
@@ -21,10 +22,22 @@ export interface Product {
   collection: string; // collection slug
   badge?: string; rating: number; reviews: number;
   short: string; description: string; details: string[];
-  images: string[]; // 2-3 verified URLs
+  images: string[];
   variants: Variant[]; // 1-2 variant axes
   tags: string[];
   stock?: "in" | "low" | "out";
+  // Structured furniture data — the single source for every dimension,
+  // fit annotation, package and lead-time label in the store.
+  dims: { w: number; d: number; h: number }; // cm
+  round?: boolean; // w/d are a diameter
+  extendsTo?: number; // cm, extended width (dining table)
+  seatH?: number; // cm
+  package: { boxes: number; dims: string; weightKg: number }; // dims = largest box, W × D × H cm
+  assemblyMins: number; // 0 = arrives assembled
+  leadTime: { label: string; weeksMax: number };
+  variantLead?: Record<string, string>; // option name -> lead-time label override
+  materials: string[];
+  rooms: RoomId[];
 }
 export interface Collection { slug: string; name: string; tagline: string; image: string; }
 export interface Article { slug: string; title: string; excerpt: string; image: string; date: string; readMins: number; body: string[]; }

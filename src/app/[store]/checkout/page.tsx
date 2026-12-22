@@ -9,7 +9,7 @@ export default async function Page({ params }: { params: Promise<{ store: string
   return (
     <div className="wrap" style={{ paddingBottom: "5rem" }}>
       <div className="page-hero">
-        <p className="crumbs"><Link href={`/${store.slug}`}>Home</Link> / <Link href={`/${store.slug}/cart`}>Cart</Link> / Checkout</p>
+        <p className="crumbs"><Link href={`/${store.slug}`}>Rooms</Link> / <Link href={`/${store.slug}/cart`}>Bag</Link> / Checkout</p>
         <h1 className="display">Checkout</h1>
         <p>Demo checkout for this portfolio store — no real payment is taken.</p>
       </div>

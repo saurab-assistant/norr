@@ -11,12 +11,12 @@ export default async function Page({ params }: { params: Promise<{ store: string
   return (
     <div className="wrap">
       <div className="page-hero">
-        <p className="crumbs"><Link href={`/${store.slug}`}>Home</Link> / Cart</p>
-        <h1 className="display">Your cart</h1>
+        <p className="crumbs"><Link href={`/${store.slug}`}>Rooms</Link> / Bag</p>
+        <h1 className="display">Your bag</h1>
       </div>
       <CartView store={store} />
       <section className="section" style={{ paddingTop: "1rem" }}>
-        <SectionHead eyebrow="Pairs well with" title="You may also like" href={`/${store.slug}/shop`} />
+        <SectionHead title="Measured to go with it." href={`/${store.slug}/shop`} linkText="All ten pieces" />
         <div className="grid-products">{store.products.slice(0, 4).map((p, i) => <ProductCard key={p.slug} store={store} product={p} delay={i * 70} />)}</div>
       </section>
     </div>
