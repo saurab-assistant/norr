@@ -1,86 +1,130 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Product, Store } from "../lib/types";
 import { useCart } from "../lib/cart";
 import { money, stars } from "../lib/format";
+import { variantPrice } from "../lib/pricing";
 import { ProductCard } from "./product";
 
-
-// Variant price logic: quantity options (30ml/100ml, 250g/1kg) scale price; refills cost less.
-export function variantPrice(base: number, variants: { name: string; options: string[] }[], sel: string[]): number {
-  let price = base;
-  variants.forEach((v, i) => {
-    const qty = (o: string) => { const m = o.toLowerCase().match(/([0-9.]+)\s*(ml|g|kg|l)\b/); if (!m) return null;
-      let n = parseFloat(m[1]); if (m[2] === "kg" || m[2] === "l") n *= 1000; return n; };
-    const baseQty = qty(v.options[0]); const selQty = qty(sel[i] || "");
-    if (baseQty && selQty && selQty !== baseQty) price = price * Math.pow(selQty / baseQty, 0.85);
-    if (/refill/i.test(sel[i] || "")) price = price * 0.75;
-  });
-  return Math.round(price);
-}
 
 export function PdpBuy({ store, product }: { store: Store; product: Product }) {
   const { add, toggleWish, isWished, showToast } = useCart();
   const [img, setImg] = useState(0);
   const [qty, setQtyLocal] = useState(1);
   const [sel, setSel] = useState<string[]>(product.variants.map(v => v.options[0]));
+  const [added, setAdded] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  const [origin, setOrigin] = useState("50% 50%");
+  const [showBar, setShowBar] = useState(false);
+  const buyRef = useRef<HTMLDivElement>(null);
+  const touchX = useRef<number | null>(null);
   const wished = isWished(product.slug);
   const variantLabel = product.variants.map((v, i) => `${v.name}: ${sel[i]}`).join(" · ");
   const unitPrice = variantPrice(product.price, product.variants, sel);
   const comparePrice = product.compareAt ? variantPrice(product.compareAt, product.variants, sel) : undefined;
+  const n = product.images.length;
+  const step = (d: number) => setImg((img + d + n) % n);
+
+  useEffect(() => {
+    const el = buyRef.current; if (!el) return;
+    const io = new IntersectionObserver(([e]) => setShowBar(!e.isIntersecting && e.boundingClientRect.top < 0), { threshold: 0 });
+    io.observe(el); return () => io.disconnect();
+  }, []);
+
+  const doAdd = () => {
+    add({ slug: product.slug, name: product.name, price: unitPrice, image: product.images[0], variant: variantLabel }, qty);
+    setAdded(true); setTimeout(() => setAdded(false), 1800);
+  };
+
   return (
     <div className="pdp">
       <div>
-        <div className="gallery-main">
-          <Image key={img} src={product.images[img]} alt={`${product.name} — view ${img + 1}`} fill sizes="(max-width:900px) 92vw, 50vw" priority />
-          {product.badge && <span className="badge" style={{ position: "absolute", top: "1rem", left: "1rem", background: "var(--accent)", color: "var(--accent-ink)", padding: ".4rem .8rem", borderRadius: "99px", fontSize: ".7rem", fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase" }}>{product.badge}</span>}
+        <div className={`gallery-main ${zoom ? "zooming" : ""}`}
+          onMouseMove={e => { const r = e.currentTarget.getBoundingClientRect(); setOrigin(`${(e.clientX - r.left) / r.width * 100}% ${(e.clientY - r.top) / r.height * 100}%`); }}
+          onMouseEnter={() => { if (window.matchMedia("(hover:hover)").matches) setZoom(true); }}
+          onMouseLeave={() => setZoom(false)}
+          onTouchStart={e => { touchX.current = e.touches[0].clientX; }}
+          onTouchEnd={e => { if (touchX.current === null) return; const dx = e.changedTouches[0].clientX - touchX.current; if (Math.abs(dx) > 42) step(dx < 0 ? 1 : -1); touchX.current = null; }}>
+          {product.images.map((src, i) => (
+            <Image key={src + i} className={`gal-img ${i === img ? "on" : ""}`} src={src} alt={i === img ? `${product.name} — view ${i + 1}` : ""} fill sizes="(max-width:900px) 92vw, 50vw" priority={i === 0} style={{ transformOrigin: origin }} aria-hidden={i !== img} />
+          ))}
+          {product.badge && <span className="badge gal-badge">{product.badge}</span>}
+          {n > 1 && <>
+            <button className="gal-arrow prev" aria-label="Previous image" onClick={() => step(-1)}>‹</button>
+            <button className="gal-arrow next" aria-label="Next image" onClick={() => step(1)}>›</button>
+            <span className="gal-count" aria-live="polite">{img + 1} / {n}</span>
+          </>}
         </div>
-        {product.images.length > 1 && (
+        {n > 1 && (
           <div className="thumbs">{product.images.map((src, i) => (
-            <button key={i} className={`thumb ${img === i ? "on" : ""}`} onClick={() => setImg(i)} aria-label={`View image ${i + 1} of ${product.name}`} aria-pressed={img === i}>
+            <button key={i} className={`thumb ${img === i ? "on" : ""}`} onClick={() => setImg(i)} onMouseEnter={() => setImg(i)} aria-label={`View image ${i + 1} of ${product.name}`} aria-pressed={img === i}>
               <Image src={src} alt="" fill sizes="84px" /></button>
           ))}</div>
         )}
       </div>
       <div className="pdp-info">
-        <p className="crumbs"><Link href={`/${store.slug}`}>Home</Link> / <Link href={`/${store.slug}/shop`}>Shop</Link> / {product.name}</p>
+        <p className="crumbs"><Link href={`/${store.slug}`}>Home</Link> / <Link href={`/${store.slug}/shop`}>Shop</Link> / <Link href={`/${store.slug}/collections/${product.collection}`}>{store.collections.find(c => c.slug === product.collection)?.name || product.collection}</Link> / {product.name}</p>
         <h1 className="display">{product.name}</h1>
-        <p className="rating">{stars(product.rating)} <span>{product.rating} · {product.reviews} reviews</span></p>
-        <p className="price" style={{ marginTop: ".8rem" }}>{comparePrice && <s>{money(comparePrice)}</s>}{money(unitPrice)}
+        <p className="rating">{stars(product.rating)} <span>{product.rating} · <a className="link-arrow" href="#reviews">{product.reviews} reviews</a></span></p>
+        <p className="price" style={{ marginTop: ".8rem" }} aria-live="polite">{comparePrice && <s>{money(comparePrice)}</s>}<span key={unitPrice} className="price-tick">{money(unitPrice)}</span>
           {comparePrice && <span style={{ color: "var(--accent)", fontSize: ".95rem", marginLeft: ".6rem" }}>Save {money(comparePrice - unitPrice)}</span>}</p>
         <p className="desc">{product.description}</p>
-        {product.stock === "low" && <p className="stock-low">● Low stock — only a few left at this price</p>}
+        {product.stock === "low" && <p className="stock-low">● Low stock — order soon to avoid disappointment</p>}
         {product.variants.map((v, vi) => (
           <fieldset className="variant-group" key={v.name} style={{ border: "none" }}>
-            <span className="vlabel">{v.name}: <span>{sel[vi]}</span></span>
+            <legend className="vlabel">{v.name}: <span>{sel[vi]}</span></legend>
             <div className="opts">{v.options.map(o => (
               <button key={o} className={`opt ${sel[vi] === o ? "on" : ""}`} aria-pressed={sel[vi] === o}
-                onClick={() => setSel(sel.map((s, i) => i === vi ? o : s))}>{o}</button>
+                onClick={() => setSel(sel.map((x, i) => i === vi ? o : x))}>{o}</button>
             ))}</div>
           </fieldset>
         ))}
-        <div className="qty-row">
+        <div className="qty-row" ref={buyRef}>
           <div className="qty" aria-label="Quantity">
-            <button aria-label="Decrease quantity" onClick={() => setQtyLocal(Math.max(1, qty - 1))}>−</button><span>{qty}</span>
+            <button aria-label="Decrease quantity" onClick={() => setQtyLocal(Math.max(1, qty - 1))}>−</button>
+            <span key={qty} className="qty-num" aria-live="polite">{qty}</span>
             <button aria-label="Increase quantity" onClick={() => setQtyLocal(Math.min(99, qty + 1))}>+</button>
           </div>
-          <button className="btn accent" onClick={() => add({ slug: product.slug, name: product.name, price: unitPrice, image: product.images[0], variant: variantLabel }, qty)}>
-            Add to cart — {money(unitPrice * qty)}
+          <button className={`btn accent ${added ? "added" : ""}`} onClick={doAdd} aria-live="polite">
+            {added ? "Added to cart ✓" : `Add to cart — ${money(unitPrice * qty)}`}
           </button>
-          <button className="btn ghost" aria-pressed={wished} onClick={() => { toggleWish(product.slug); showToast(wished ? "Removed from wishlist" : "Saved to wishlist ♡"); }}>
-            {wished ? "♥ Saved" : "♡ Wishlist"}
+          <button className="btn ghost wish-btn" aria-pressed={wished} aria-label={wished ? "Remove from wishlist" : "Save to wishlist"} onClick={() => { toggleWish(product.slug); showToast(wished ? "Removed from wishlist" : "Saved to wishlist"); }}>
+            <svg key={String(wished)} className="heart" width="20" height="20" viewBox="0 0 24 24" fill={wished ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 20.5C7 16.5 3.5 13.2 3.5 9.3 3.5 6.4 5.7 4.5 8.2 4.5c1.6 0 3 .8 3.8 2.1.8-1.3 2.2-2.1 3.8-2.1 2.5 0 4.7 1.9 4.7 4.8 0 3.9-3.5 7.2-8.5 11.2Z" /></svg>
           </button>
         </div>
         <div className="trust">
-          <div><b>Free shipping</b>On orders over {money(store.freeShipOver)}</div>
-          <div><b>Easy returns</b>See FAQ for the returns window</div>
+          <div><b>Free shipping</b>Orders over {money(store.freeShipOver)} · arrives in 3–5 business days</div>
+          <div><b>60-day returns</b>Free, no-questions returns within 60 days</div>
           <div><b>Secure checkout</b>Demo checkout, no real charge</div>
         </div>
         <ul className="details-list">{product.details.map(d => <li key={d}>{d}</li>)}</ul>
       </div>
+      {showBar && <div className="sticky-atc show">
+        <div className="sticky-atc-in wrap">
+          <div className="sticky-meta"><b>{product.name}</b><span>{money(unitPrice)}</span></div>
+          <button className={`btn accent ${added ? "added" : ""}`} onClick={doAdd}>{added ? "Added ✓" : "Add to cart"}</button>
+        </div>
+      </div>}
     </div>
+  );
+}
+
+export function ProductReviews({ store, product }: { store: Store; product: Product }) {
+  return (
+    <section className="section wrap" id="reviews" style={{ paddingTop: 0 }}>
+      <div className="section-head"><div><p className="eyebrow">Reviews</p>
+        <h2 className="display">{product.rating} from {product.reviews} customers</h2></div></div>
+      <div className="grid-3">
+        {store.testimonials.map(t => (
+          <figure className="testi" key={t.name}>
+            <p className="rating">{stars(5)}</p><p>“{t.quote}”</p>
+            <figcaption className="who"><b>{t.name}</b> · {t.role} · Verified buyer</figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -92,7 +136,7 @@ function useTotals(store: Store, promo: string) {
 }
 
 export function CartView({ store }: { store: Store }) {
-  const { items, setQty, remove, promo: applied, setPromo: setApplied } = useCart();
+  const { items, setQty, remove, restore, showToast, promo: applied, setPromo: setApplied } = useCart();
   const [promo, setPromoInput] = useState(applied); const [promoMsg, setPromoMsg] = useState("");
   const t = useTotals(store, applied);
   const b = `/${store.slug}`;
@@ -110,10 +154,10 @@ export function CartView({ store }: { store: Store }) {
               <Link href={`${b}/products/${i.slug}`}><b>{i.name}</b></Link>
               <p className="muted" style={{ fontSize: ".88rem", margin: ".3rem 0 .7rem" }}>{i.variant} · {money(i.price)} each</p>
               <div className="qty" style={{ width: "fit-content" }}>
-                <button aria-label="Decrease quantity" onClick={() => setQty(i.key, i.qty - 1)}>−</button><span>{i.qty}</span>
-                <button aria-label="Increase quantity" onClick={() => setQty(i.key, i.qty + 1)}>+</button>
+                <button aria-label={`Decrease quantity of ${i.name}`} onClick={() => { if (i.qty <= 1) { const g = remove(i.key); if (g) showToast(`${g.name} removed`, "Undo", () => restore(g)); } else setQty(i.key, i.qty - 1); }}>−</button><span key={i.qty} className="qty-num" aria-live="polite">{i.qty}</span>
+                <button aria-label={`Increase quantity of ${i.name}`} onClick={() => setQty(i.key, i.qty + 1)}>+</button>
               </div>
-              <button className="muted" style={{ fontSize: ".86rem", marginTop: ".6rem", textDecoration: "underline" }} onClick={() => remove(i.key)}>Remove</button>
+              <button className="remove-btn" onClick={() => { const g = remove(i.key); if (g) showToast(`${g.name} removed`, "Undo", () => restore(g)); }}>Remove</button>
             </div>
             <b>{money(i.price * i.qty)}</b>
           </div>
@@ -122,8 +166,8 @@ export function CartView({ store }: { store: Store }) {
       </div>
       <aside className="summary">
         <h3>Order summary</h3>
-        <p style={{ fontSize: ".92rem" }}>{t.subtotal - t.discount >= store.freeShipOver ? <b>You have free shipping 🎉</b> : <>Add <b>{money(store.freeShipOver - (t.subtotal - t.discount))}</b> more for free shipping</>}</p>
-        <div className="progress"><i style={{ width: `${Math.min(100, (t.subtotal - t.discount) / store.freeShipOver * 100)}%` }} /></div>
+        <p style={{ fontSize: ".92rem" }} aria-live="polite">{t.subtotal - t.discount >= store.freeShipOver ? <b>Free shipping unlocked ✓</b> : <>Add <b>{money(store.freeShipOver - (t.subtotal - t.discount))}</b> more for free shipping</>}</p>
+        <div className={`progress ${t.subtotal - t.discount >= store.freeShipOver ? "done" : ""}`} role="progressbar" aria-label="Progress to free shipping" aria-valuemin={0} aria-valuemax={store.freeShipOver} aria-valuenow={Math.min(store.freeShipOver, Math.round(t.subtotal - t.discount))}><i style={{ width: `${Math.min(100, (t.subtotal - t.discount) / store.freeShipOver * 100)}%` }} /></div>
         <div className="promo-row">
           <input className="input" placeholder={`Promo code (try ${store.promoCode})`} value={promo} onChange={e => setPromoInput(e.target.value)} aria-label="Promo code" />
           <button className="btn ghost" onClick={() => {
@@ -131,7 +175,7 @@ export function CartView({ store }: { store: Store }) {
             else { setApplied(""); setPromoMsg("That code is not valid."); }
           }}>Apply</button>
         </div>
-        {promoMsg && <p role="status" style={{ fontSize: ".9rem", fontWeight: 600, color: applied ? "var(--accent)" : "#e5484d" }}>{promoMsg}</p>}
+        {promoMsg && <p role="status" style={{ fontSize: ".9rem", fontWeight: 600, color: applied ? "var(--accent)" : "var(--error)" }}>{promoMsg}</p>}
         <div className="sum-row"><span>Subtotal</span><span>{money(t.subtotal)}</span></div>
         {t.discount > 0 && <div className="sum-row"><span>Discount ({store.promoCode})</span><span>−{money(t.discount)}</span></div>}
         <div className="sum-row"><span>Shipping</span><span>{t.shipping === 0 ? "Free" : money(t.shipping)}</span></div>
@@ -150,15 +194,30 @@ export function CheckoutView({ store }: { store: Store }) {
   const [f, setF] = useState({ name: "", email: "", address: "", city: "", postcode: "", country: "United States", card: "", expiry: "", cvc: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [order, setOrder] = useState<string | null>(null);
+  const [snapshot, setSnapshot] = useState<{ items: typeof items; total: number; discount: number; shipping: number } | null>(null);
+  const [processing, setProcessing] = useState(false);
   const b = `/${store.slug}`;
-  const set = (k: string, v: string) => setF({ ...f, [k]: v });
+  const set = (k: string, v: string) => {
+    let val = v;
+    if (k === "card") val = v.replace(/[^0-9]/g, "").slice(0, 19).replace(/(.{4})/g, "$1 ").trim();
+    if (k === "expiry") { const d = v.replace(/[^0-9]/g, "").slice(0, 4); val = d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d; }
+    if (k === "cvc") val = v.replace(/[^0-9]/g, "").slice(0, 4);
+    setF({ ...f, [k]: val });
+    if (errors[k]) setErrors({ ...errors, [k]: "" });
+  };
 
   if (order) return (
     <div className="confirm">
       <div className="tick">✓</div>
       <p className="eyebrow">Order {order}</p>
       <h1 className="display">Thank you, {f.name.split(" ")[0]}.</h1>
-      <p>Your {store.brand} order is confirmed (demo checkout — no payment was taken). A receipt would be sent to <b>{f.email}</b>, and delivery timing would follow the estimate in our FAQ.</p>
+      <p>Your {store.brand} order is confirmed (demo checkout — no payment was taken). A receipt would be sent to <b>{f.email}</b>. Estimated delivery: <b>3–5 business days</b> to {f.address}, {f.city} {f.postcode}.</p>
+      {snapshot && <div className="confirm-summary">
+        {snapshot.items.map(i => <div className="sum-row" key={i.key}><span>{i.name} · {i.variant} × {i.qty}</span><span>{money(i.price * i.qty)}</span></div>)}
+        {snapshot.discount > 0 && <div className="sum-row"><span>Discount</span><span>−{money(snapshot.discount)}</span></div>}
+        <div className="sum-row"><span>Shipping</span><span>{snapshot.shipping === 0 ? "Free" : money(snapshot.shipping)}</span></div>
+        <div className="sum-row total"><span>Total</span><span>{money(snapshot.total)}</span></div>
+      </div>}
       <div className="hero-ctas" style={{ justifyContent: "center" }}>
         <Link className="btn" href={`${b}/shop`}>Continue shopping</Link>
         <Link className="btn ghost" href={b}>Back to {store.brand} home</Link>
@@ -177,16 +236,25 @@ export function CheckoutView({ store }: { store: Store }) {
     if (f.city.trim().length < 2) er.city = "Enter your city.";
     if (f.postcode.trim().length < 3) er.postcode = "Enter your postcode / ZIP.";
     if (!/^\d{12,19}$/.test(f.card.replace(/[\s-]/g, ""))) er.card = "Enter a card number (demo — any 12+ digits).";
-    if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(f.expiry)) er.expiry = "Use a valid MM/YY.";
+    const expM = f.expiry.match(/^(0[1-9]|1[0-2])\/(\d{2})$/);
+    if (!expM) er.expiry = "Use a valid MM/YY.";
+    else { const now = new Date(); const exp = new Date(2000 + Number(expM[2]), Number(expM[1]), 0); if (exp < now) er.expiry = "This card has expired."; }
     if (!/^\d{3,4}$/.test(f.cvc)) er.cvc = "3–4 digits.";
     setErrors(er);
-    if (Object.keys(er).length === 0) { setOrder(`#${store.slug.slice(0, 3).toUpperCase()}-${Math.floor(10000 + Math.random() * 90000)}`); clear(); setApplied(""); }
+    const firstBad = Object.keys(er)[0];
+    if (firstBad) { document.getElementById(`co-${firstBad}`)?.focus(); return; }
+    setProcessing(true);
+    setTimeout(() => {
+      setSnapshot({ items: [...items], total: t.total, discount: t.discount, shipping: t.shipping });
+      setOrder(`#${store.slug.slice(0, 3).toUpperCase()}-${Math.floor(10000 + Math.random() * 90000)}`);
+      clear(); setApplied(""); setProcessing(false);
+    }, 900);
   };
   const field = (k: string, label: string, props: Record<string, string> = {}, full = false) => (
     <div className={`field ${full ? "full" : ""}`} key={k}>
       <label htmlFor={`co-${k}`}>{label} *</label>
-      <input id={`co-${k}`} className="input" value={(f as Record<string, string>)[k]} onChange={e => set(k, e.target.value)} {...props} />
-      {errors[k] && <span className="err">{errors[k]}</span>}
+      <input id={`co-${k}`} className="input" required aria-required="true" aria-invalid={!!errors[k]} aria-describedby={errors[k] ? `co-${k}-err` : undefined} value={(f as Record<string, string>)[k]} onChange={e => set(k, e.target.value)} {...props} />
+      {errors[k] && <span className="err" id={`co-${k}-err`} role="alert">{errors[k]}</span>}
     </div>
   );
   return (
@@ -203,10 +271,10 @@ export function CheckoutView({ store }: { store: Store }) {
             {["United States", "United Kingdom", "India", "Canada", "Australia", "Germany", "France", "UAE", "Singapore"].map(c => <option key={c}>{c}</option>)}
           </select></div>
         <h3 className="display" style={{ gridColumn: "1/-1", fontSize: "1.6rem", marginTop: "1rem" }}>Payment <span className="muted" style={{ fontSize: ".95rem", fontFamily: "var(--font-body)" }}>(demo — no real charge)</span></h3>
-        {field("card", "Card number", { inputMode: "numeric", placeholder: "4242 4242 4242 4242" }, true)}
-        {field("expiry", "Expiry MM/YY", { placeholder: "12/28" })}
-        {field("cvc", "CVC", { inputMode: "numeric", placeholder: "123" })}
-        <div className="field full"><button className="btn accent" type="submit" style={{ justifyContent: "center", padding: "1.15rem" }}>Pay {money(t.total)} (demo)</button></div>
+        {field("card", "Card number", { inputMode: "numeric", autoComplete: "cc-number", placeholder: "4242 4242 4242 4242" }, true)}
+        {field("expiry", "Expiry MM/YY", { inputMode: "numeric", autoComplete: "cc-exp", placeholder: "12/28" })}
+        {field("cvc", "CVC", { inputMode: "numeric", autoComplete: "cc-csc", placeholder: "123" })}
+        <div className="field full"><button className="btn accent" type="submit" disabled={processing} aria-live="polite" style={{ justifyContent: "center", padding: "1.15rem" }}>{processing ? <><span className="spinner" aria-hidden="true" /> Processing…</> : `Pay ${money(t.total)} (demo)`}</button></div>
       </form>
       <aside className="summary">
         <h3>Your order</h3>
@@ -222,7 +290,7 @@ export function CheckoutView({ store }: { store: Store }) {
           <button type="button" className="btn ghost" onClick={() => { if (promo.trim().toUpperCase() === store.promoCode) { setApplied(promo); setPromoErr(""); } else { setApplied(""); setPromoErr("That code is not valid."); } }}>Apply</button>
         </div>
         {applied && <p role="status" style={{ fontWeight: 600, color: "var(--accent)", fontSize: ".9rem" }}>✓ {store.promoPct}% discount applied</p>}
-        {promoErr && <p role="status" style={{ fontWeight: 600, color: "#e5484d", fontSize: ".9rem" }}>{promoErr}</p>}
+        {promoErr && <p role="status" style={{ fontWeight: 600, color: "var(--error)", fontSize: ".9rem" }}>{promoErr}</p>}
         <div className="sum-row"><span>Subtotal</span><span>{money(t.subtotal)}</span></div>
         {t.discount > 0 && <div className="sum-row"><span>Discount</span><span>−{money(t.discount)}</span></div>}
         <div className="sum-row"><span>Shipping</span><span>{t.shipping === 0 ? "Free" : money(t.shipping)}</span></div>
@@ -257,9 +325,12 @@ export function SearchView({ store, initial = "" }: { store: Store; initial?: st
       </div>
       <p className="muted" role="status" style={{ marginBottom: "1.6rem" }}>{q ? `${results.length} product${results.length === 1 ? "" : "s"} for “${q}”` : "Browse everything"}</p>
       {results.length === 0 ? (
-        <div className="empty"><h3>No matches for “{q}”</h3><p>Check the spelling, or browse the full collection.</p>
+        <div className="empty"><h3>No matches for “{q}”</h3><p>Check the spelling, try one of these, or browse the full collection.</p>
+          <div className="chips" style={{ justifyContent: "center", marginTop: "1.4rem" }}>
+            {store.filters.slice(0, 4).map(fl => <button key={fl} className="chip" onClick={() => setQ(fl)}>{fl}</button>)}
+          </div>
           <p style={{ marginTop: "1.4rem" }}><Link className="btn" href={`/${store.slug}/shop`}>Shop all</Link></p></div>
-      ) : <div className="grid-products">{results.map((p, i) => <ProductCard key={p.slug} store={store} product={p} delay={(i % 4) * 70} />)}</div>}
+      ) : <div className="grid-products grid-anim" key={q}>{results.map((p, i) => <ProductCard key={p.slug} store={store} product={p} delay={Math.min(i, 7) * 45} />)}</div>}
       {articles.length > 0 && (
         <div style={{ marginTop: "3.5rem" }}><h3 className="display" style={{ fontSize: "1.8rem", marginBottom: "1.2rem" }}>From the journal</h3>
           {articles.map(a => <p key={a.slug} style={{ marginBottom: ".8rem" }}><Link className="link-arrow" href={`/${store.slug}/journal/${a.slug}`}>{a.title}</Link></p>)}
@@ -270,11 +341,24 @@ export function SearchView({ store, initial = "" }: { store: Store; initial?: st
 }
 
 export function WishlistView({ store }: { store: Store }) {
-  const { wishlist } = useCart();
+  const { wishlist, add, setDrawerOpen, showToast } = useCart();
   const products = store.products.filter(p => wishlist.includes(p.slug));
   if (products.length === 0) return (
     <div className="empty"><h3>Your wishlist is empty</h3><p>Tap the ♡ on any product to save it here for later.</p>
       <p style={{ marginTop: "1.6rem" }}><Link className="btn" href={`/${store.slug}/shop`}>Discover products</Link></p></div>
   );
-  return <div className="grid-products">{products.map((p, i) => <ProductCard key={p.slug} store={store} product={p} delay={(i % 4) * 70} />)}</div>;
+  return (<>
+    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "1.6rem" }}>
+      <button className="btn accent" onClick={() => {
+        const sized = products.filter(p => p.variants.some(v => v.options.length > 1 && /size|shade|ring|fit|length/i.test(v.name)));
+        const ready = products.filter(p => !sized.includes(p));
+        ready.forEach(p => add({ slug: p.slug, name: p.name, price: variantPrice(p.price, p.variants, p.variants.map(v => v.options[0])), image: p.images[0], variant: p.variants.map(v => `${v.name}: ${v.options[0]}`).join(" · ") }, 1, false));
+        if (sized.length) showToast(`${ready.length} added — ${sized.length} need a size/shade choice on their product page`);
+        if (ready.length) setDrawerOpen(true);
+      }}>
+        Add all to cart
+      </button>
+    </div>
+    <div className="grid-products">{products.map((p, i) => <ProductCard key={p.slug} store={store} product={p} delay={(i % 4) * 70} />)}</div>
+  </>);
 }

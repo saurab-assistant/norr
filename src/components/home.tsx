@@ -75,10 +75,8 @@ export function StoreHome({ store }: { store: Store }) {
   const b = `/${store.slug}`;
   const best = [...store.products].sort((a, c) => c.reviews - a.reviews).slice(0, 4);
   const featured = store.products.filter(p => !best.includes(p)).slice(0, 4);
-  return (
-    <>
-      <Hero store={store} />
-      {store.theme.hero !== "cinematic" && <Marquee items={store.theme.marquee} />}
+  const sections: Record<string, React.ReactNode> = {};
+  sections.collections = (
 
       <section className="section wrap">
         <SectionHead eyebrow="Collections" title="Shop by collection" href={`${b}/shop`} linkText="Shop all" />
@@ -93,12 +91,14 @@ export function StoreHome({ store }: { store: Store }) {
           ))}
         </div>
       </section>
-
+  );
+  sections.bestsellers = (
       <section className="section wrap" style={{ paddingTop: 0 }}>
         <SectionHead eyebrow="Bestsellers" title="Most loved right now" href={`${b}/shop`} />
         <div className="grid-products">{best.map((p, i) => <ProductCard key={p.slug} store={store} product={p} delay={i * 70} />)}</div>
       </section>
-
+  );
+  sections.story = (
       <section className="section wrap" style={{ paddingTop: 0 }}>
         <div className="story">
           <Reveal><div className="img"><Image src={store.story.image} alt={`The ${store.brand} story`} fill sizes="(max-width:900px) 92vw, 45vw" /></div></Reveal>
@@ -111,7 +111,8 @@ export function StoreHome({ store }: { store: Store }) {
           </div></Reveal>
         </div>
       </section>
-
+  );
+  sections.values = (
       <section className="section values"><div className="wrap">
         <SectionHead eyebrow="Why us" title={`The ${store.brand} difference`} />
         <div className="grid-3">
@@ -122,12 +123,14 @@ export function StoreHome({ store }: { store: Store }) {
           ))}
         </div>
       </div></section>
-
+  );
+  sections.edit = (
       <section className="section wrap">
         <SectionHead eyebrow="The edit" title="New & noteworthy" href={`${b}/shop`} />
         <div className="grid-products">{featured.map((p, i) => <ProductCard key={p.slug} store={store} product={p} delay={i * 70} />)}</div>
       </section>
-
+  );
+  sections.reviews = (
       <section className="section wrap" style={{ paddingTop: 0 }}>
         <SectionHead eyebrow="Reviews" title="Loved by customers" />
         <div className="grid-3">
@@ -139,7 +142,8 @@ export function StoreHome({ store }: { store: Store }) {
           ))}
         </div>
       </section>
-
+  );
+  sections.journal = (
       <section className="section wrap" style={{ paddingTop: 0 }}>
         <SectionHead eyebrow="Journal" title="Stories & guides" href={`${b}/journal`} linkText="All stories" />
         <div className="grid-3">
@@ -155,7 +159,20 @@ export function StoreHome({ store }: { store: Store }) {
           ))}
         </div>
       </section>
-
+  );
+  const order: Record<string, string[]> = {
+    quiet: ["collections", "story", "bestsellers", "values", "journal", "edit", "reviews"],
+    calm: ["collections", "bestsellers", "story", "values", "edit", "reviews", "journal"],
+    glam: ["bestsellers", "collections", "edit", "story", "reviews", "values", "journal"],
+    bold: ["bestsellers", "values", "collections", "edit", "reviews", "story", "journal"],
+    playful: ["bestsellers", "collections", "reviews", "story", "edit", "values", "journal"],
+  };
+  const seq = order[store.theme.motion || "calm"] || order.calm;
+  return (
+    <>
+      <Hero store={store} />
+      {store.theme.hero !== "cinematic" && <Marquee items={store.theme.marquee} />}
+      {seq.map(k => <div key={k}>{sections[k]}</div>)}
       <Newsletter store={store} />
     </>
   );

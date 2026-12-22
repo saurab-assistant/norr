@@ -11,6 +11,9 @@ export interface Theme {
   hero: HeroVariant; header: HeaderVariant; card: CardVariant;
   uppercase: boolean; // headings uppercase
   marquee: string[];
+  accentOnDark?: string; // accent variant legible on dark sections
+  motion?: "quiet" | "calm" | "glam" | "bold" | "playful"; // motion personality
+  imgFilter?: string; // cohesive photographic treatment
 }
 export interface Variant { name: string; options: string[]; }
 export interface Product {
