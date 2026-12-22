@@ -30,6 +30,19 @@ export function RoomWidthControl({ value, onChange, id = "room-width" }: { value
   );
 }
 
+export function WallAffordance({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="catalogue-width">
+      <button type="button" className="wall-toggle" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        Your wall · <b>{value} cm</b> — {open ? "close" : "adjust"}
+      </button>
+      <span>Fit notes beneath each piece follow your wall.</span>
+      {open && <RoomWidthControl value={value} onChange={onChange} id="shop-room-width" />}
+    </div>
+  );
+}
+
 export function DimensionLine({ product }: { product: Product }) {
   return (
     <p className="dim-line" aria-label={`Dimensions ${dimsLabel(product)}${product.seatH ? `, seat height ${product.seatH} centimetres` : ""}`}>
@@ -104,21 +117,21 @@ export function ProductCard({ store, product, roomWidth = 300 }: { store: Store;
       <div className="card-body">
         <p className="cat">{product.rooms.map(r => ROOM_LABEL[r]).join(" · ")}</p>
         <h3><Link href={`/${store.slug}/products/${product.slug}`}>{product.name}</Link></h3>
+        <div className="card-foot">
+          <p className="price">from {money(product.price)}</p>
+          <button ref={quickBtnRef} className="add-link" aria-live="polite" aria-haspopup="dialog"
+            aria-label={`Choose options for ${product.name} and add to bag`} onClick={() => setChoosing(true)}>
+            {added ? "Added ✓" : "Add +"}
+          </button>
+        </div>
         <DimensionLine product={product} />
         <p className="card-meta">
           <span className="mat-dots" aria-label={`Materials: ${product.materials.join(", ")}`}>
             {product.materials.map(m => <i key={m} style={{ background: MATERIAL_DOT[m] || "#C9D8DE" }} title={m} />)}
           </span>
-          <span>{product.materials.join(" · ")}</span>
+          <span>{product.materials.join(" · ")} · {product.leadTime.label.toLowerCase()}</span>
         </p>
-        <p className="card-meta">{product.leadTime.label}</p>
         <p className={`fit-tag fit-${fit}`}>{fitLabel(product, roomWidth)}</p>
-        <div className="card-foot">
-          <p className="price">from {money(product.price)}</p>
-          <button ref={quickBtnRef} className={`btn small ${added ? "added" : ""}`} aria-live="polite" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
-            {added ? "Added ✓" : "Choose options"}
-          </button>
-        </div>
       </div>
     </article>
   );
@@ -157,6 +170,11 @@ export function ShopGrid({ store, products, roomWidth: controlledWidth, onRoomWi
   const reset = () => { setRoom("all"); setMaterial("All"); setSort("featured"); setMaxWidth(cap); setShipsIn(0); };
   const filtered = room !== "all" || material !== "All" || maxWidth < cap || shipsIn !== 0;
 
+  if (controlledWidth !== undefined) {
+    return (
+      <div className="grid-products">{list.map(p => <ProductCard key={p.slug} store={store} product={p} roomWidth={roomWidth} />)}</div>
+    );
+  }
   return (
     <div>
       <div className="toolbar" aria-label="Filter pieces">
@@ -197,10 +215,7 @@ export function ShopGrid({ store, products, roomWidth: controlledWidth, onRoomWi
         <span className="muted" role="status">{list.length} of {products.length} pieces</span>
         {filtered && <button className="link-arrow" onClick={reset}>Clear filters</button>}
       </div>
-      {controlledWidth === undefined && (
-        <div className="catalogue-width"><RoomWidthControl value={roomWidth} onChange={setRoomWidth} id="shop-room-width" />
-          <span className="muted">Fit tags on every card update against your wall.</span></div>
-      )}
+      <WallAffordance value={roomWidth} onChange={setRoomWidth} />
       {list.length === 0 ? (
         <div className="empty"><h3>Nothing matches those filters</h3><p>Try a wider max width or a longer lead time.</p>
           <p style={{ marginTop: "1.4rem" }}><button className="btn" onClick={reset}>Clear all filters</button></p></div>

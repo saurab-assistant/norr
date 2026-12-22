@@ -8,7 +8,7 @@ import { useCart } from "../lib/cart";
 import { money } from "../lib/format";
 import { variantPrice } from "../lib/pricing";
 import { assemblyLabel, dimsLabel, fitLabel, fitState, leadFor, packageLabel, ROOM_LABEL } from "../lib/furniture";
-import { ProductCard, RoomWidthControl, ShopGrid } from "./product";
+import { RoomWidthControl, ShopGrid } from "./product";
 import { Newsletter, SwatchForm, SWATCHES } from "./forms";
 
 /* Norr Living — Rooms at Full Scale (illustrative, never claimed 1:1).
@@ -30,7 +30,7 @@ function FitCard({ store, product, roomWidth, room, onClose }: {
   return (
     <div ref={cardRef} className="fit-card" role="region" aria-label={`Fit details for ${product.name}`} aria-live="polite">
       <div className="fit-main">
-        <p className="fit-kicker">{ROOM_LABEL[room]} room · piece in view</p>
+        <p className="fit-kicker">In the {ROOM_LABEL[room].toLowerCase()} room</p>
         <h3>{product.name}</h3>
         <p className="fit-dims">{dimsLabel(product)}{product.extendsTo ? `, extends to ${product.extendsTo} cm` : ""}{product.seatH ? ` · seat height ${product.seatH} cm` : ""}</p>
         <p className={`fit-tag fit-${fit}`}>{fitLabel(product, roomWidth)}</p>
@@ -52,7 +52,7 @@ function FitCard({ store, product, roomWidth, room, onClose }: {
             setAdded(true); setTimeout(() => setAdded(false), 1600);
           }}>{added ? "Added ✓" : `Add to bag — ${money(price)}`}</button>
           <Link className="btn ghost" href={`/${store.slug}/products/${product.slug}`}>View piece →</Link>
-          <button className="btn ghost" onClick={onClose} aria-label="Close fit card">Close</button>
+          <button className="fit-close" onClick={onClose} aria-label="Close fit card">Close</button>
         </div>
       </div>
     </div>
@@ -64,6 +64,7 @@ export function StoreHome({ store }: { store: Store }) {
   const [roomId, setRoomId] = useState<RoomId>("living");
   const [roomWidth, setRoomWidth] = useState(300);
   const [selected, setSelected] = useState<string | null>(null);
+  const [wallOpen, setWallOpen] = useState(false);
   const [offset, setOffset] = useState(0);
   const [maxPan, setMaxPan] = useState(0);
   const [frameW, setFrameW] = useState(0);
@@ -81,12 +82,17 @@ export function StoreHome({ store }: { store: Store }) {
 
   const clamp = useCallback((x: number) => Math.min(0, Math.max(-maxPan, x)), [maxPan]);
 
+  const interacted = useRef(false);
   const measure = useCallback(() => {
     const f = frameRef.current, i = innerRef.current;
     if (!f || !i) return;
     setFrameW(f.clientWidth);
     setMaxPan(Math.max(0, i.clientWidth - f.clientWidth));
   }, []);
+  // On small screens open centred on the room's main piece, not its left edge.
+  useEffect(() => {
+    if (!interacted.current && frameW > 0 && frameW < 700 && maxPan > 0) setOffset(-maxPan * 0.36);
+  }, [frameW, maxPan]);
 
   useEffect(() => {
     measure();
@@ -108,9 +114,9 @@ export function StoreHome({ store }: { store: Store }) {
 
   const goRoom = useCallback((id: RoomId, pushHash = true) => {
     cancelAnimationFrame(raf.current);
-    setRoomId(id); setSelected(null); setOffset(0);
+    setRoomId(id); setSelected(null); setOffset(frameRef.current && frameRef.current.clientWidth < 700 ? -maxPan * 0.3 : 0);
     if (pushHash) history.replaceState(null, "", `#room-${id}`);
-  }, []);
+  }, [maxPan]);
 
   useEffect(() => {
     const fromHash = () => {
@@ -123,11 +129,13 @@ export function StoreHome({ store }: { store: Store }) {
   }, [goRoom]);
 
   const panBy = useCallback((dx: number) => {
+    interacted.current = true;
     cancelAnimationFrame(raf.current);
     setOffset(o => clamp(o + dx));
   }, [clamp]);
 
   const onPointerDown = (e: React.PointerEvent) => {
+    interacted.current = true;
     if (e.button !== undefined && e.button !== 0) return;
     cancelAnimationFrame(raf.current);
     drag.current = { id: e.pointerId, startX: e.clientX, startOffset: offset, lastX: e.clientX, lastT: performance.now(), v: 0, moved: false };
@@ -181,39 +189,13 @@ export function StoreHome({ store }: { store: Store }) {
   const innerW = frameW + maxPan;
   const visibleFrac = innerW > 0 ? frameW / innerW : 1;
   const panFrac = maxPan > 0 ? -offset / maxPan : 0;
-  const cmFrom = Math.round(panFrac * (1 - visibleFrac) * scene.sceneWidthCm);
-  const cmTo = Math.round(cmFrom + visibleFrac * scene.sceneWidthCm);
-  const rulerTicks = useMemo(() => {
-    const ticks: number[] = [];
-    for (let cm = 0; cm <= scene.sceneWidthCm; cm += 60) ticks.push(cm);
-    return ticks;
-  }, [scene]);
 
   const largestBoxes = ["fjord-sofa", "langbord-dining-table", "skenk-sideboard", "hylla-bookshelf"]
     .map(s => bySlug.get(s)!).filter(Boolean);
 
   return (
     <div className="norr-home">
-      <section className="room-tool" aria-label="Room planner">
-        <div className="wrap room-head">
-          <div>
-            <h1 className="room-title">Rooms, measured.</h1>
-            <p className="room-caption" aria-live="polite">{scene.caption}</p>
-          </div>
-          <RoomWidthControl value={roomWidth} onChange={setRoomWidth} id="home-room-width" />
-        </div>
-        <div className="wrap">
-          <div className="room-tabs" role="tablist" aria-label="Choose a room">
-            {ROOMS.map(r => (
-              <button key={r.id} role="tab" id={`room-${r.id}`} aria-selected={roomId === r.id}
-                className={`room-tab ${roomId === r.id ? "on" : ""}`} onClick={() => goRoom(r.id)}>
-                {r.label}<span>{r.hotspots.length} pieces</span>
-              </button>
-            ))}
-            <p className="room-hint">Drag, swipe or use ← → keys. Tap a number for fit.</p>
-          </div>
-        </div>
-
+      <section className="room-tool" aria-label="Norr rooms">
         <div className="pano-frame" ref={frameRef} tabIndex={0} role="region"
           aria-label={`${scene.label} room panorama. Drag or use arrow keys to pan. ${scene.hotspots.length} numbered pieces.`}
           onKeyDown={onFrameKey}
@@ -242,11 +224,26 @@ export function StoreHome({ store }: { store: Store }) {
                   aria-pressed={selected === h.slug}
                   aria-label={`${i + 1}. ${p.name}, ${dimsLabel(p)}${p.seatH ? `, seat height ${p.seatH} centimetres` : ""}. ${fitLabel(p, roomWidth)}. From ${money(p.price)}.`}
                   onClick={() => pickHotspot(h.slug)}>
-                  <span className="hotspot-num">{i + 1}</span>
+                  <span className="hotspot-num" aria-hidden="true"><i /></span><span className="hotspot-label" aria-hidden="true"><b>{p.name}</b> · from {money(p.price)}</span>
                   {fit !== "fits" && <span className="hotspot-fit">{fit === "tight" ? "tight" : "too wide"}</span>}
                 </button>
               );
             })}
+          </div>
+          <div className="pano-scrim" aria-hidden="true" />
+          <div className="hero-copy">
+            <p className="eyebrow">Norr · Copenhagen</p>
+            <h1>Furniture for quiet rooms.</h1>
+            <p>Ten pieces in solid oak, walnut and wool — made slowly in small workshops, and measured honestly for the room they will live in.</p>
+            <a className="hero-cta" href="#pieces">Explore the collection</a>
+          </div>
+          <div className="room-tabs" role="tablist" aria-label="Choose a room">
+            {ROOMS.map(r => (
+              <button key={r.id} role="tab" id={`tab-room-${r.id}`} aria-selected={roomId === r.id}
+                className={`room-tab ${roomId === r.id ? "on" : ""}`} onClick={() => goRoom(r.id)}>
+                {r.label}
+              </button>
+            ))}
           </div>
           <div className="pano-controls">
             <button type="button" className="pano-btn" aria-label="Pan room left" disabled={offset >= 0}
@@ -255,30 +252,36 @@ export function StoreHome({ store }: { store: Store }) {
               onClick={() => panBy(-Math.max(160, frameW * 0.45))}>→</button>
           </div>
           <div className="pano-ruler" aria-hidden="true">
-            {rulerTicks.map(cm => (
-              <span key={cm} className="ruler-tick" style={{ left: `${(cm / scene.sceneWidthCm) * 100}%` }}><i />{cm}</span>
-            ))}
             <span className="ruler-window" style={{ left: `${panFrac * (1 - visibleFrac) * 100}%`, width: `${visibleFrac * 100}%` }} />
           </div>
         </div>
         <div className="wrap">
-          <p className="pano-status" role="status">
-            {scene.label} room · approx. {cmFrom}–{cmTo} cm of a {scene.sceneWidthCm} cm wall in view ·
-            fit checked against your {roomWidth} cm wall. Room scenes are illustrative; dimensions come from the catalogue.
-          </p>
-          <ol className="piece-index" aria-label={`Pieces in the ${scene.label} room`}>
-            {scene.hotspots.map((h, i) => {
-              const p = bySlug.get(h.slug)!;
-              return (
-                <li key={h.slug}>
-                  <button type="button" className={selected === h.slug ? "on" : ""} aria-pressed={selected === h.slug} onClick={() => setSelected(s => s === h.slug ? null : h.slug)}>
-                    <b>{i + 1}</b> {p.name} · {dimsLabel(p)}
-                  </button>
-                  <Link href={`${b}/products/${p.slug}`}>View →</Link>
-                </li>
-              );
-            })}
-          </ol>
+          <div className="room-bar">
+            <ol className="piece-index" aria-label={`Pieces in the ${scene.label} room`}>
+              {scene.hotspots.map((h, i) => {
+                const p = bySlug.get(h.slug)!;
+                return (
+                  <li key={h.slug}>
+                    <button type="button" className={selected === h.slug ? "on" : ""} aria-pressed={selected === h.slug} onClick={() => setSelected(s => s === h.slug ? null : h.slug)}>
+                      <b>{String(i + 1).padStart(2, "0")}</b>{p.name}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="wall-affordance">
+              <span className="pano-status" role="status">{scene.label} room · drag to explore</span>
+              <button type="button" className="wall-toggle" aria-expanded={wallOpen} onClick={() => setWallOpen(o => !o)}>
+                Your wall · <b>{roomWidth} cm</b> — {wallOpen ? "close" : "adjust"}
+              </button>
+            </div>
+          </div>
+          {wallOpen && (
+            <div className="wall-panel">
+              <p>Every piece is measured before you commit. Set your wall width and we will quietly check each piece against it — in the room above and across the collection below.</p>
+              <RoomWidthControl value={roomWidth} onChange={setRoomWidth} id="home-room-width" />
+            </div>
+          )}
           {selectedProduct && (
             <FitCard key={selectedProduct.slug} store={store} product={selectedProduct}
               roomWidth={roomWidth} room={roomId} onClose={() => setSelected(null)} />
@@ -288,16 +291,16 @@ export function StoreHome({ store }: { store: Store }) {
 
       <section className="section wrap" id="pieces" aria-label="All pieces">
         <div className="section-head">
-          <h2 className="display">All ten pieces, measured.</h2>
-          <Link className="link-arrow" href={`${b}/shop`}>Shop page →</Link>
+          <h2 className="display">The collection</h2>
+          <Link className="link-arrow" href={`${b}/shop`}>Shop all pieces</Link>
         </div>
-        <p className="section-sub">Width × depth × height on every card, seat height where you sit, lead time where you choose. Fit tags follow your {roomWidth} cm wall.</p>
+        <p className="section-sub">Ten pieces, no seasons. Each one is made to order in the finish you choose — dimensions and lead times are listed quietly beneath every piece.</p>
         <ShopGrid store={store} products={store.products} roomWidth={roomWidth} />
       </section>
 
       <section className="materials" id="materials" aria-label="Materials and free swatches">
         <div className="wrap">
-          <div className="section-head"><h2 className="display">Materials, before you commit.</h2></div>
+          <div className="section-head"><h2 className="display">Oak, walnut, wool, linen.</h2></div>
           <p className="section-sub">Solid oak and walnut, oil not lacquer. Wool and linen covers that unzip. Swatches are free — live with them for a week, in your light, against your wall.</p>
           <div className="material-grid">
             {SWATCHES.map(s => (
@@ -314,8 +317,8 @@ export function StoreHome({ store }: { store: Store }) {
       <section className="delivery" id="delivery" aria-label="Delivery, doorway check and trial">
         <div className="wrap delivery-grid">
           <div>
-            <h2 className="display">Will it get in?</h2>
-            <p className="section-sub">Room fit is only half the job. Check the route before delivery day:</p>
+            <h2 className="display">Delivery, considered.</h2>
+            <p className="section-sub">A piece should arrive as calmly as it will live. Before delivery day, walk the route once:</p>
             <ul className="checklist">
               <li><b>Door width</b> — narrowest door on the route, handle to frame.</li>
               <li><b>Stair turn</b> — landing depth where the box has to swing.</li>
@@ -344,7 +347,7 @@ export function StoreHome({ store }: { store: Store }) {
             <Image src="/img/nr-workshop.webp" alt="Oak chair frame joint on a workshop bench with hand tools" fill sizes="(max-width:900px) 92vw, 50vw" />
           </span>
           <div>
-            <h2 className="display">Board by board, joint by joint.</h2>
+            <h2 className="display">Made in small workshops.</h2>
             <p className="section-sub">Three family workshops in Denmark and Portugal. Mortise-and-tenon where a joint will do, hex key in every box, spare parts kept for ten years.</p>
             <div className="stats">
               {store.story.stats.map(s => <div key={s.label}><b>{s.value}</b><span>{s.label}</span></div>)}
@@ -352,15 +355,15 @@ export function StoreHome({ store }: { store: Store }) {
             <ul className="values-list">
               {store.values.map(v => <li key={v.title}><b>{v.title}.</b> {v.body}</li>)}
             </ul>
-            <p><Link className="link-arrow" href={`${b}/about`}>About Norr →</Link></p>
+            <p><Link className="link-arrow" href={`${b}/about`}>About Norr</Link></p>
           </div>
         </div>
       </section>
 
       <section className="section wrap" aria-label="Journal" style={{ paddingTop: 0 }}>
         <div className="section-head">
-          <h2 className="display">Measuring guides &amp; notes.</h2>
-          <Link className="link-arrow" href={`${b}/journal`}>All journal →</Link>
+          <h2 className="display">Notes on living with less.</h2>
+          <Link className="link-arrow" href={`${b}/journal`}>All notes</Link>
         </div>
         <div className="grid-3">
           {store.articles.map(a => (
@@ -370,14 +373,14 @@ export function StoreHome({ store }: { store: Store }) {
               <p className="meta">{a.date} · {a.readMins} min read</p>
               <h3><Link href={`${b}/journal/${a.slug}`}>{a.title}</Link></h3>
               <p>{a.excerpt}</p>
-              <p><Link className="link-arrow" href={`${b}/journal/${a.slug}`}>Read →</Link></p>
+              <p><Link className="link-arrow" href={`${b}/journal/${a.slug}`}>Read</Link></p>
             </article>
           ))}
         </div>
       </section>
 
       <section className="section wrap" aria-label="Sample reviews" style={{ paddingTop: 0 }}>
-        <div className="section-head"><h2 className="display">In their words — sample quotes.</h2></div>
+        <div className="section-head"><h2 className="display">In their words.</h2></div>
         <p className="section-sub">Concept store: these quotes are illustrative, shown so the layout can be judged honestly.</p>
         <div className="grid-3">
           {store.testimonials.map(t => (
@@ -386,14 +389,6 @@ export function StoreHome({ store }: { store: Store }) {
               <figcaption className="who"><b>{t.name}</b> · {t.role}</figcaption>
             </figure>
           ))}
-        </div>
-        <div className="home-picks">
-          <h3>Start with the room, or start here:</h3>
-          <div className="grid-products">
-            {["aava-armchair", "langbord-dining-table", "pall-stool", "lys-floor-lamp"].map(slug => (
-              <ProductCard key={slug} store={store} product={bySlug.get(slug)!} roomWidth={roomWidth} />
-            ))}
-          </div>
         </div>
       </section>
 

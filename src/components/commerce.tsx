@@ -10,31 +10,99 @@ import { variantPrice } from "../lib/pricing";
 import { ProductCard } from "./product";
 
 
+function Silhouette({ product, x0, y0, rw, rh, floor }: { product: Product; x0: number; y0: number; rw: number; rh: number; floor: number }) {
+  const slug = product.slug;
+  const x1 = x0 + rw, legH = Math.min(26, rh * 0.18);
+  const bodyB = floor - legH;
+  const legs = (<>
+    <line x1={x0 + rw * 0.06} y1={bodyB} x2={x0 + rw * 0.04} y2={floor} className="elev-body" />
+    <line x1={x1 - rw * 0.06} y1={bodyB} x2={x1 - rw * 0.04} y2={floor} className="elev-body" />
+  </>);
+  if (slug.includes("sofa") || slug.includes("armchair")) {
+    const armW = rw * (slug.includes("sofa") ? 0.09 : 0.14), seatY = y0 + rh * 0.52;
+    const cushions = slug.includes("sofa") ? [1 / 3, 2 / 3] : [];
+    return (<>
+      <rect x={x0 + armW} y={y0} width={rw - armW * 2} height={seatY - y0} className="elev-fill" />
+      {cushions.map(f => <line key={f} x1={x0 + armW + (rw - armW * 2) * f} y1={y0 + 4} x2={x0 + armW + (rw - armW * 2) * f} y2={seatY} className="elev-body" />)}
+      <rect x={x0} y={y0 + rh * 0.22} width={armW} height={bodyB - y0 - rh * 0.22} className="elev-fill" />
+      <rect x={x1 - armW} y={y0 + rh * 0.22} width={armW} height={bodyB - y0 - rh * 0.22} className="elev-fill" />
+      <rect x={x0 + armW} y={seatY} width={rw - armW * 2} height={bodyB - seatY} className="elev-body" />
+      {legs}
+    </>);
+  }
+  if (slug.includes("bookshelf")) {
+    const shelves = [0.2, 0.4, 0.6, 0.8];
+    return (<>
+      <rect x={x0} y={y0} width={rw} height={floor - y0} className="elev-body" />
+      {shelves.map(f => <line key={f} x1={x0} y1={y0 + (floor - y0) * f} x2={x1} y2={y0 + (floor - y0) * f} className="elev-body" />)}
+    </>);
+  }
+  if (slug.includes("sideboard")) {
+    return (<>
+      <rect x={x0} y={y0} width={rw} height={bodyB - y0} className="elev-fill" />
+      <line x1={x0 + rw / 3} y1={y0} x2={x0 + rw / 3} y2={bodyB} className="elev-body" />
+      <line x1={x0 + (rw * 2) / 3} y1={y0} x2={x0 + (rw * 2) / 3} y2={bodyB} className="elev-body" />
+      <line x1={x0} y1={y0 + (bodyB - y0) * 0.32} x2={x1} y2={y0 + (bodyB - y0) * 0.32} className="elev-body" />
+      {legs}
+    </>);
+  }
+  if (slug.includes("pendant")) {
+    const cx = x0 + rw / 2;
+    return (<>
+      <line x1={cx} y1={18} x2={cx} y2={y0} className="elev-body" />
+      <path d={`M ${x0} ${floor - 30} Q ${cx} ${y0 - 6} ${x1} ${floor - 30} Z`} className="elev-fill" />
+    </>);
+  }
+  if (slug.includes("lamp")) {
+    const cx = x0 + rw / 2, shadeH = rh * 0.3;
+    return (<>
+      <path d={`M ${x0 + rw * 0.12} ${y0 + shadeH} L ${x0 + rw * 0.28} ${y0} L ${x1 - rw * 0.28} ${y0} L ${x1 - rw * 0.12} ${y0 + shadeH} Z`} className="elev-fill" />
+      <line x1={cx} y1={y0 + shadeH} x2={cx} y2={floor} className="elev-body" />
+      <line x1={cx - rw * 0.3} y1={floor} x2={cx + rw * 0.3} y2={floor} className="elev-body" />
+    </>);
+  }
+  if (slug.includes("stool")) {
+    return (<>
+      <ellipse cx={x0 + rw / 2} cy={y0 + 7} rx={rw / 2} ry={8} className="elev-fill" />
+      <line x1={x0 + rw * 0.16} y1={y0 + 12} x2={x0 + rw * 0.08} y2={floor} className="elev-body" />
+      <line x1={x1 - rw * 0.16} y1={y0 + 12} x2={x1 - rw * 0.08} y2={floor} className="elev-body" />
+      <line x1={x0 + rw * 0.12} y1={y0 + rh * 0.72} x2={x1 - rw * 0.12} y2={y0 + rh * 0.72} className="elev-body" />
+    </>);
+  }
+  // tables & desk: top slab, apron/drawer, tapered legs
+  const topH = Math.max(6, rh * 0.07);
+  return (<>
+    <rect x={x0} y={y0} width={rw} height={topH} className="elev-fill" />
+    {slug.includes("desk") && <rect x={x0 + rw * 0.55} y={y0 + topH} width={rw * 0.38} height={rh * 0.16} className="elev-body" />}
+    <line x1={x0 + rw * 0.07} y1={y0 + topH} x2={x0 + rw * 0.05} y2={floor} className="elev-body" />
+    <line x1={x1 - rw * 0.07} y1={y0 + topH} x2={x1 - rw * 0.05} y2={floor} className="elev-body" />
+  </>);
+}
+
 function DimensionElevation({ product }: { product: Product }) {
   const { w, d, h } = product.dims;
-  // Front elevation scaled to fit a 320x220 box; labels from data only.
-  const scale = Math.min(240 / w, 150 / h);
-  const rw = Math.max(36, w * scale), rh = Math.max(18, h * scale);
-  const x0 = (320 - rw) / 2, y0 = 190 - rh;
-  const seatY = product.seatH ? 190 - product.seatH * scale : null;
+  const scale = Math.min(230 / w, 140 / h);
+  const rw = Math.max(40, w * scale), rh = Math.max(22, h * scale);
+  const x0 = (320 - rw) / 2, floor = 192, y0 = floor - rh;
+  const seatY = product.seatH ? floor - product.seatH * scale : null;
   return (
     <figure className="elevation">
-      <svg viewBox="0 0 320 228" role="img" aria-label={`Dimension drawing: ${product.name}, ${dimsLabel(product)}${product.seatH ? `, seat height ${product.seatH} centimetres` : ""}, depth ${d} centimetres`}>
-        <line x1={x0} y1={y0 - 16} x2={x0 + rw} y2={y0 - 16} className="elev-line" />
-        <line x1={x0} y1={y0 - 21} x2={x0} y2={y0 - 11} className="elev-line" />
-        <line x1={x0 + rw} y1={y0 - 21} x2={x0 + rw} y2={y0 - 11} className="elev-line" />
-        <text x={160} y={y0 - 24} textAnchor="middle" className="elev-text">{product.round ? `Ø${w}` : w} cm{product.extendsTo ? ` → ${product.extendsTo}` : ""}</text>
-        <rect x={x0} y={y0} width={rw} height={rh} className="elev-body" />
+      <svg viewBox="0 0 320 232" role="img" aria-label={`Dimension drawing: ${product.name}, ${dimsLabel(product)}${product.seatH ? `, seat height ${product.seatH} centimetres` : ""}, depth ${d} centimetres`}>
+        <line x1={x0} y1={y0 - 18} x2={x0 + rw} y2={y0 - 18} className="elev-line" />
+        <line x1={x0} y1={y0 - 23} x2={x0} y2={y0 - 13} className="elev-line" />
+        <line x1={x0 + rw} y1={y0 - 23} x2={x0 + rw} y2={y0 - 13} className="elev-line" />
+        <text x={160} y={y0 - 27} textAnchor="middle" className="elev-text">{product.round ? `Ø${w}` : w} cm{product.extendsTo ? `, extends to ${product.extendsTo}` : ""}</text>
+        <Silhouette product={product} x0={x0} y0={y0} rw={rw} rh={rh} floor={floor} />
         {seatY !== null && <>
-          <line x1={x0} y1={seatY} x2={x0 + rw} y2={seatY} className="elev-seat" />
+          <line x1={x0 + 4} y1={seatY} x2={x0 + rw - 4} y2={seatY} className="elev-seat" />
           <text x={x0 + rw - 6} y={seatY - 6} textAnchor="end" className="elev-text">seat {product.seatH} cm</text>
         </>}
-        <line x1={x0 - 16} y1={y0} x2={x0 - 16} y2={190} className="elev-line" />
-        <line x1={x0 - 21} y1={y0} x2={x0 - 11} y2={y0} className="elev-line" />
-        <line x1={x0 - 21} y1={190} x2={x0 - 11} y2={190} className="elev-line" />
-        <text x={x0 - 24} y={(y0 + 190) / 2} textAnchor="middle" className="elev-text" transform={`rotate(-90 ${x0 - 24} ${(y0 + 190) / 2})`}>{h} cm</text>
-        <line x1={24} y1={190} x2={296} y2={190} className="elev-floor" />
-        <text x={160} y={216} textAnchor="middle" className="elev-text">Depth {d} cm · front elevation</text>
+        <line x1={x0 - 18} y1={y0} x2={x0 - 18} y2={floor} className="elev-line" />
+        <line x1={x0 - 23} y1={y0} x2={x0 - 13} y2={y0} className="elev-line" />
+        <line x1={x0 - 23} y1={floor} x2={x0 - 13} y2={floor} className="elev-line" />
+        <text x={x0 - 27} y={(y0 + floor) / 2} textAnchor="middle" className="elev-text" transform={`rotate(-90 ${x0 - 27} ${(y0 + floor) / 2})`}>{h} cm</text>
+        <line x1={20} y1={floor} x2={300} y2={floor} className="elev-floor" />
+        <text x={160} y={220} textAnchor="middle" className="elev-text">Depth {d} cm · front elevation</text>
       </svg>
       <figcaption>{dimsLabel(product)}{product.seatH ? ` · seat height ${product.seatH} cm` : ""} · {packageLabel(product)}</figcaption>
     </figure>
@@ -159,8 +227,8 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
 export function ProductReviews({ store, product }: { store: Store; product: Product }) {
   return (
     <section className="section wrap" id="reviews" style={{ paddingTop: 0 }}>
-      <div className="section-head"><h2 className="display">Sample reviews for the {product.name}.</h2></div>
-      <p className="section-sub">Concept store — illustrative quotes, not collected reviews.</p>
+      <div className="section-head"><h2 className="display">In their words.</h2></div>
+      <p className="section-sub">Illustrative quotes for this concept store.</p>
       <div className="grid-3">
         {store.testimonials.map(t => (
           <figure className="testi" key={t.name}>

@@ -18,7 +18,7 @@ export function Newsletter({ store }: { store: Store }) {
       <form className="news-form" onSubmit={submit} noValidate>
         <label className="sr-only" htmlFor={`nl-${store.slug}`} style={{ position: "absolute", left: "-9999px" }}>Email address</label>
         <input id={`nl-${store.slug}`} className="input" type="email" required aria-required="true" aria-invalid={err} aria-describedby={msg ? `nl-${store.slug}-msg` : undefined} placeholder="your@email.com" value={email} onChange={e => { setEmail(e.target.value); if (err) { setErr(false); setMsg(""); } }} autoComplete="email" />
-        <button className="btn accent" type="submit">Join — save {store.promoPct}%</button>
+        <button className="btn accent" type="submit">Subscribe</button>
       </form>
       {msg && <p id={`nl-${store.slug}-msg`} className={`form-msg ${err ? "err" : "ok"}`} role={err ? "alert" : "status"}>{msg}</p>}
     </div></section>

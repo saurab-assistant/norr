@@ -33,9 +33,9 @@ export const ROOMS: RoomScene[] = [
     caption: "180 cm seats six. 240 cm seats eight. Check your wall first.",
     sceneWidthCm: 400,
     hotspots: [
-      { slug: "langbord-dining-table", x: 36, y: 63 },
-      { slug: "klokke-pendant", x: 60, y: 24 },
-      { slug: "skenk-sideboard", x: 25.5, y: 62 },
+      { slug: "langbord-dining-table", x: 34, y: 60 },
+      { slug: "klokke-pendant", x: 41.5, y: 22 },
+      { slug: "skenk-sideboard", x: 30, y: 60 },
       // Dining stools in the panorama are 4-legged chairs, not Pall — unlabelled.
     ],
   },

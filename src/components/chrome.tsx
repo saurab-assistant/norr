@@ -35,16 +35,15 @@ export function Header({ store }: { store: Store }) {
         <div className="wrap utility-in">
           <Link href={`${b}#materials`}>Free swatches</Link>
           <span aria-hidden="true">·</span>
-          <Link href={`${b}#delivery`}>60-day trial</Link>
+          <Link href={`${b}#delivery`}>60-day trial at home</Link>
           <span aria-hidden="true">·</span>
           <Link href={`${b}/faq`}>10-year frame warranty</Link>
-          <span className="utility-right">Free delivery over {money(store.freeShipOver)}</span>
         </div>
       </div>
       <header className="header">
         <div className="wrap header-in">
           <button className="icon-btn burger" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? I.close : I.menu}</button>
-          <Link className="logo" href={b} aria-label="Norr Living — home">NORR<span>Living</span></Link>
+          <Link className="logo" href={b} aria-label="NORR — home">NORR<span>Copenhagen</span></Link>
           <nav className="nav" aria-label="Primary">
             {links.map(([t, h]) => (
               <Link key={t} className={`navlink ${isActive(h) ? "active" : ""}`} aria-current={isActive(h) ? "page" : undefined} href={h}>{t}</Link>
@@ -189,7 +188,7 @@ export function Footer({ store }: { store: Store }) {
       <div className="wrap">
         <div className="footer-notice">
           <div className="notice-card">
-            <b>Measure twice</b>
+            <b>Considered dimensions</b>
             <p>Wall run, doorway, stair turn, lift. Every piece lists its largest box — if the box fits, the piece fits.</p>
             <Link href={`${b}/faq`}>Doorway checklist →</Link>
           </div>
@@ -211,7 +210,7 @@ export function Footer({ store }: { store: Store }) {
         </div>
         <div className="footer-grid">
           <div>
-            <Link className="logo" href={b}>NORR<span>Living</span></Link>
+            <Link className="logo" href={b}>NORR<span>Copenhagen</span></Link>
             <p className="brand-blurb">{store.tagline}</p>
             <p className="brand-blurb">{store.contact.email}<br />{store.contact.phone}<br />{store.contact.address}</p>
           </div>
