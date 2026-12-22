@@ -183,7 +183,7 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
             ))}</div>
           </fieldset>
         ))}
-        <p className="lead-line" aria-live="polite"><b>{leadFor(product, sel)}</b> for {variantLabel.toLowerCase()}.</p>
+        <p className="lead-line" aria-live="polite"><b>{leadFor(product, sel)}</b> — {variantLabel}.</p>
         <div className="qty-row" ref={buyRef}>
           <div className="qty" aria-label="Quantity">
             <button aria-label="Decrease quantity" onClick={() => setQtyLocal(Math.max(1, qty - 1))}>−</button>

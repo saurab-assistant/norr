@@ -150,6 +150,7 @@ export function ShopGrid({ store, products, roomWidth: controlledWidth, onRoomWi
   const [maxWidth, setMaxWidth] = useState<number>(cap);
   const [shipsIn, setShipsIn] = useState<number>(0); // 0 = any
   const [ownWidth, setOwnWidth] = useState(300);
+  const [refineOpen, setRefineOpen] = useState(false);
   const roomWidth = controlledWidth ?? ownWidth;
   const setRoomWidth = onRoomWidth ?? setOwnWidth;
   const materials = useMemo(() => [...new Set(products.flatMap(p => p.materials))], [products]);
@@ -185,37 +186,49 @@ export function ShopGrid({ store, products, roomWidth: controlledWidth, onRoomWi
             </button>
           ))}
         </div>
-        <div className="chips" role="group" aria-label="Filter by material">
-          {["All", ...materials].map(m => (
-            <button key={m} className={`chip ${material === m ? "on" : ""}`} aria-pressed={material === m} onClick={() => setMaterial(m)}>{m}</button>
+        <div className="chips chips-material" role="group" aria-label="Filter by material">
+          {materials.map(m => (
+            <button key={m} className={`chip ${material === m ? "on" : ""}`} aria-pressed={material === m}
+              aria-label={material === m ? `${m} (selected — tap to show all materials)` : `Filter by ${m}`}
+              onClick={() => setMaterial(material === m ? "All" : m)}>{m}</button>
           ))}
         </div>
+        <div className="toolbar-end">
+          <label className="filter-field">Sort
+            <select className="select" value={sort} onChange={e => setSort(e.target.value as Sort)} aria-label="Sort pieces">
+              <option value="featured">Featured</option>
+              <option value="width-asc">Narrowest first</option>
+              <option value="price-asc">Price: low to high</option>
+              <option value="price-desc">Price: high to low</option>
+              <option value="name">Name A–Z</option>
+            </select>
+          </label>
+          <button type="button" className="refine-toggle" aria-expanded={refineOpen} onClick={() => setRefineOpen(o => !o)}>
+            Refine · wall <b>{roomWidth} cm</b> {refineOpen ? "— close" : "— adjust"}
+          </button>
+          <span className="muted toolbar-count" role="status">{list.length} of {products.length} pieces</span>
+          {filtered && <button className="link-arrow" onClick={reset}>Clear filters</button>}
+        </div>
       </div>
-      <div className="toolbar toolbar-2">
-        <label className="filter-field">Max width: <output>{maxWidth} cm</output>
-          <input type="range" min={minW} max={cap} step={2} value={maxWidth} onChange={e => setMaxWidth(Number(e.target.value))} aria-label="Maximum width in centimetres" />
-        </label>
-        <label className="filter-field">Ships in
-          <select className="select" value={shipsIn} onChange={e => setShipsIn(Number(e.target.value))} aria-label="Ships within">
-            <option value={0}>Any lead time</option>
-            <option value={1}>1 week</option>
-            <option value={2}>2 weeks</option>
-            <option value={4}>4 weeks</option>
-          </select>
-        </label>
-        <label className="filter-field">Sort
-          <select className="select" value={sort} onChange={e => setSort(e.target.value as Sort)} aria-label="Sort pieces">
-            <option value="featured">Featured</option>
-            <option value="width-asc">Narrowest first</option>
-            <option value="price-asc">Price: low to high</option>
-            <option value="price-desc">Price: high to low</option>
-            <option value="name">Name A–Z</option>
-          </select>
-        </label>
-        <span className="muted" role="status">{list.length} of {products.length} pieces</span>
-        {filtered && <button className="link-arrow" onClick={reset}>Clear filters</button>}
-      </div>
-      <WallAffordance value={roomWidth} onChange={setRoomWidth} />
+      {refineOpen && (
+        <div className="refine-panel">
+          <label className="filter-field">Max width: <output>{maxWidth} cm</output>
+            <input type="range" min={minW} max={cap} step={2} value={maxWidth} onChange={e => setMaxWidth(Number(e.target.value))} aria-label="Maximum width in centimetres" />
+          </label>
+          <label className="filter-field">Ships in
+            <select className="select" value={shipsIn} onChange={e => setShipsIn(Number(e.target.value))} aria-label="Ships within">
+              <option value={0}>Any lead time</option>
+              <option value={1}>1 week</option>
+              <option value={2}>2 weeks</option>
+              <option value={4}>4 weeks</option>
+            </select>
+          </label>
+          <div className="refine-wall">
+            <RoomWidthControl value={roomWidth} onChange={setRoomWidth} id="shop-room-width" />
+            <span>Fit notes beneath each piece follow your wall.</span>
+          </div>
+        </div>
+      )}
       {list.length === 0 ? (
         <div className="empty"><h3>Nothing matches those filters</h3><p>Try a wider max width or a longer lead time.</p>
           <p style={{ marginTop: "1.4rem" }}><button className="btn" onClick={reset}>Clear all filters</button></p></div>

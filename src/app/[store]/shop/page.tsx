@@ -11,7 +11,7 @@ export default async function Page({ params }: { params: Promise<{ store: string
     <div className="wrap page-hero">
       <p className="crumbs"><Link href={`/${store.slug}`}>Rooms</Link> / Pieces</p>
       <h1 className="display">The collection</h1>
-      <p>Ten pieces in solid oak, walnut and wool. Made to order, delivered free over ${store.freeShipOver}, and yours to live with for 60 days before you decide.</p>
+      <p>Ten pieces in solid oak, walnut and wool — made to order, delivered free over ${store.freeShipOver}, 60 days to decide.</p>
     </div>
     <div className="wrap" style={{ paddingBottom: "5rem" }}><ShopGrid store={store} products={store.products} /></div>
     <Newsletter store={store} />

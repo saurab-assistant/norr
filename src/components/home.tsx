@@ -7,7 +7,7 @@ import { ROOMS } from "../data/rooms";
 import { useCart } from "../lib/cart";
 import { money } from "../lib/format";
 import { variantPrice } from "../lib/pricing";
-import { assemblyLabel, dimsLabel, fitLabel, fitState, leadFor, packageLabel, ROOM_LABEL } from "../lib/furniture";
+import { assemblyLabel, dimsLabel, fitLabel, fitState, leadFor, ROOM_LABEL } from "../lib/furniture";
 import { RoomWidthControl, ShopGrid } from "./product";
 import { Newsletter, SwatchForm, SWATCHES } from "./forms";
 
@@ -34,7 +34,7 @@ function FitCard({ store, product, roomWidth, room, onClose }: {
         <h3>{product.name}</h3>
         <p className="fit-dims">{dimsLabel(product)}{product.extendsTo ? `, extends to ${product.extendsTo} cm` : ""}{product.seatH ? ` · seat height ${product.seatH} cm` : ""}</p>
         <p className={`fit-tag fit-${fit}`}>{fitLabel(product, roomWidth)}</p>
-        <p className="fit-meta">from {money(product.price)} · {leadFor(product, sel)} · {packageLabel(product)} · {assemblyLabel(product).toLowerCase()}</p>
+        <p className="fit-meta">from {money(product.price)} · {leadFor(product, sel)}</p>
       </div>
       <div className="fit-actions">
         {product.variants.map((v, vi) => (
@@ -79,6 +79,7 @@ export function StoreHome({ store }: { store: Store }) {
   const bySlug = useMemo(() => new Map(store.products.map(p => [p.slug, p])), [store]);
   const selectedProduct = selected ? bySlug.get(selected) : undefined;
   const selectedHotspot = scene.hotspots.find(h => h.slug === selected);
+  const heroPiece = bySlug.get(roomId === "living" ? "fjord-sofa" : roomId === "dining" ? "langbord-dining-table" : "skriv-desk");
 
   const clamp = useCallback((x: number) => Math.min(0, Math.max(-maxPan, x)), [maxPan]);
 
@@ -91,7 +92,7 @@ export function StoreHome({ store }: { store: Store }) {
   }, []);
   // On small screens open centred on the room's main piece, not its left edge.
   useEffect(() => {
-    if (!interacted.current && frameW > 0 && frameW < 700 && maxPan > 0) setOffset(-maxPan * 0.36);
+    if (!interacted.current && frameW > 0 && frameW < 700 && maxPan > 0) setOffset(-maxPan * 0.22);
   }, [frameW, maxPan]);
 
   useEffect(() => {
@@ -114,7 +115,7 @@ export function StoreHome({ store }: { store: Store }) {
 
   const goRoom = useCallback((id: RoomId, pushHash = true) => {
     cancelAnimationFrame(raf.current);
-    setRoomId(id); setSelected(null); setOffset(frameRef.current && frameRef.current.clientWidth < 700 ? -maxPan * 0.3 : 0);
+    setRoomId(id); setSelected(null); setOffset(frameRef.current && frameRef.current.clientWidth < 700 ? -maxPan * 0.22 : 0);
     if (pushHash) history.replaceState(null, "", `#room-${id}`);
   }, [maxPan]);
 
@@ -232,10 +233,16 @@ export function StoreHome({ store }: { store: Store }) {
           </div>
           <div className="pano-scrim" aria-hidden="true" />
           <div className="hero-copy">
-            <p className="eyebrow">Norr · Copenhagen</p>
             <h1>Furniture for quiet rooms.</h1>
             <p>Ten pieces in solid oak, walnut and wool — made slowly in small workshops, and measured honestly for the room they will live in.</p>
             <a className="hero-cta" href="#pieces">Explore the collection</a>
+            {heroPiece && (
+              <button type="button" className="hero-caption" onClick={() => setSelected(s => s === heroPiece.slug ? null : heroPiece.slug)}
+                aria-pressed={selected === heroPiece.slug}
+                aria-label={`Pictured: ${heroPiece.name}, from ${money(heroPiece.price)}. See fit details.`}>
+                Pictured — <b>{heroPiece.name}</b> · from {money(heroPiece.price)}
+              </button>
+            )}
           </div>
           <div className="room-tabs" role="tablist" aria-label="Choose a room">
             {ROOMS.map(r => (
@@ -244,12 +251,6 @@ export function StoreHome({ store }: { store: Store }) {
                 {r.label}
               </button>
             ))}
-          </div>
-          <div className="pano-controls">
-            <button type="button" className="pano-btn" aria-label="Pan room left" disabled={offset >= 0}
-              onClick={() => panBy(Math.max(160, frameW * 0.45))}>←</button>
-            <button type="button" className="pano-btn" aria-label="Pan room right" disabled={offset <= -maxPan}
-              onClick={() => panBy(-Math.max(160, frameW * 0.45))}>→</button>
           </div>
           <div className="pano-ruler" aria-hidden="true">
             <span className="ruler-window" style={{ left: `${panFrac * (1 - visibleFrac) * 100}%`, width: `${visibleFrac * 100}%` }} />

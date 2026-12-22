@@ -15,7 +15,7 @@ export function packageLabel(p: Product): string {
   return `${boxes} · largest ${p.package.dims} · ${p.package.weightKg} kg`;
 }
 export function assemblyLabel(p: Product): string {
-  return p.assemblyMins === 0 ? "Arrives assembled" : `${p.assemblyMins} min assembly, tools included`;
+  return p.assemblyMins === 0 ? "Arrives assembled" : `${p.assemblyMins} min assembly`;
 }
 /** Lead time for the current variant selection (per-variant override wins). */
 export function leadFor(p: Product, sel: string[] = []): string {
