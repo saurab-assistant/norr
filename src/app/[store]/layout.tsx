@@ -21,13 +21,17 @@ export default async function StoreLayout({ children, params }: { children: Reac
     "--bg": t.bg, "--surface": t.surface, "--ink": t.ink, "--muted": t.muted,
     "--accent": t.accent, "--accent-ink": t.accentInk, "--line": t.line,
     "--dark": t.dark, "--dark-ink": t.darkInk, "--radius": t.radius,
+    "--accent-on-dark": t.accentOnDark || t.accent,
+    "--img-filter": t.imgFilter || "none",
+    "--pill": parseInt(t.radius) === 0 ? "2px" : "99px",
     "--font-display": `var(--f-${t.fontDisplay})`, "--font-body": `var(--f-${t.fontBody})`,
   } as React.CSSProperties;
   return (
     <CartProvider storeSlug={store.slug}>
-      <div className={`store ${t.uppercase ? "upper" : ""}`} style={vars}>
+      <div className={`store ${t.uppercase ? "upper" : ""}`} data-motion={t.motion || "calm"} style={vars}>
+        <a className="skip-link" href="#main">Skip to content</a>
         <Header store={store} />
-        <main>{children}</main>
+        <main id="main">{children}</main>
         <Footer store={store} />
         <CartDrawer store={store} />
         <Toast />

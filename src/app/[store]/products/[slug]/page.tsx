@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getStore, stores } from "../../../../lib/stores";
-import { PdpBuy } from "../../../../components/commerce";
+import { PdpBuy, ProductReviews } from "../../../../components/commerce";
 import { ProductCard } from "../../../../components/product";
 import { SectionHead } from "../../../../components/ui";
 import { Newsletter } from "../../../../components/forms";
@@ -19,6 +19,7 @@ export default async function Page({ params }: { params: Promise<{ store: string
       <SectionHead eyebrow="Complete the look" title="You may also like" href={`/${store.slug}/shop`} />
       <div className="grid-products">{related.map((p, i) => <ProductCard key={p.slug} store={store} product={p} delay={i * 70} />)}</div>
     </section>
+    <ProductReviews store={store} product={product} />
     <Newsletter store={store} />
   </>);
 }
