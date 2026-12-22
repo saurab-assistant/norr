@@ -92,7 +92,7 @@ export function StoreHome({ store }: { store: Store }) {
   }, []);
   // On small screens open centred on the room's main piece, not its left edge.
   useEffect(() => {
-    if (!interacted.current && frameW > 0 && frameW < 700 && maxPan > 0) setOffset(-maxPan * 0.22);
+    if (!interacted.current && frameW > 0 && frameW < 700 && maxPan > 0) setOffset(-maxPan * 0.30);
   }, [frameW, maxPan]);
 
   useEffect(() => {
@@ -115,7 +115,7 @@ export function StoreHome({ store }: { store: Store }) {
 
   const goRoom = useCallback((id: RoomId, pushHash = true) => {
     cancelAnimationFrame(raf.current);
-    setRoomId(id); setSelected(null); setOffset(frameRef.current && frameRef.current.clientWidth < 700 ? -maxPan * 0.22 : 0);
+    setRoomId(id); setSelected(null); setOffset(frameRef.current && frameRef.current.clientWidth < 700 ? -maxPan * 0.30 : 0);
     if (pushHash) history.replaceState(null, "", `#room-${id}`);
   }, [maxPan]);
 
@@ -233,8 +233,8 @@ export function StoreHome({ store }: { store: Store }) {
           </div>
           <div className="pano-scrim" aria-hidden="true" />
           <div className="hero-copy">
-            <h1>Furniture for quiet rooms.</h1>
-            <p>Ten pieces in solid oak, walnut and wool — made slowly in small workshops, and measured honestly for the room they will live in.</p>
+            <h1>Made slowly.<br />Measured honestly.</h1>
+            <p>Ten pieces in solid oak, walnut and wool, from small workshops in Denmark and Portugal — for rooms that hold their light.</p>
             <a className="hero-cta" href="#pieces">Explore the collection</a>
             {heroPiece && (
               <button type="button" className="hero-caption" onClick={() => setSelected(s => s === heroPiece.slug ? null : heroPiece.slug)}
@@ -349,7 +349,7 @@ export function StoreHome({ store }: { store: Store }) {
           </span>
           <div>
             <h2 className="display">Made in small workshops.</h2>
-            <p className="section-sub">Three family workshops in Denmark and Portugal. Mortise-and-tenon where a joint will do, hex key in every box, spare parts kept for ten years.</p>
+            <p className="section-sub">Three family workshops in Denmark and Portugal. Mortise-and-tenon where a joint will do, joints that tighten rather than glue, spare parts kept for ten years.</p>
             <div className="stats">
               {store.story.stats.map(s => <div key={s.label}><b>{s.value}</b><span>{s.label}</span></div>)}
             </div>

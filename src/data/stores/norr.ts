@@ -6,12 +6,12 @@ import type { Store } from "../../lib/types";
    them in words and must stay consistent with those fields. */
 export const norr: Store = {
   slug: "norr", brand: "Norr Living", industry: "Scandinavian furniture",
-  tagline: "Furniture for quiet rooms. Ten pieces in solid oak, walnut and wool, made slowly in Denmark and Portugal.",
+  tagline: "Made slowly, measured honestly. Ten pieces in solid oak, walnut and wool, made slowly in Denmark and Portugal.",
   announcement: "Free swatches · 60-day trial · 10-year frame warranty",
   promoCode: "NORR10", promoPct: 10, freeShipOver: 300, shipFlat: 29,
   theme: { bg: "#F4F1EA", surface: "#FBF9F4", ink: "#22332E", muted: "#55665C", accent: "#22332E", accentInk: "#F4F1EA", line: "#D9D2C4", dark: "#22332E", darkInk: "#E7E2D4", fontDisplay: "manrope", fontBody: "manrope", radius: "4px",
     accentOnDark: "#D8C9A8", motion: "quiet", imgFilter: "none", hero: "split", header: "classic", card: "minimal", uppercase: false, marquee: ["Free swatches", "60-day trial, free collection", "10-year frame warranty", "Spare parts for 10 years"] },
-  hero: { eyebrow: "Copenhagen", title: "Furniture for quiet rooms.", sub: "Ten pieces in solid oak, walnut and wool — made slowly, measured honestly.", cta: "See all ten pieces", ctaHref: "/norr/shop", image: "/img/nr-room-living.webp", image2: "/img/nr-room-dining.webp" },
+  hero: { eyebrow: "Copenhagen", title: "Made slowly. Measured honestly.", sub: "Ten pieces in solid oak, walnut and wool — made slowly, measured honestly.", cta: "See all ten pieces", ctaHref: "/norr/shop", image: "/img/nr-room-living.webp", image2: "/img/nr-room-dining.webp" },
   story: { eyebrow: "", title: "Ten pieces. Measured properly.", body: ["Norr Living began in a two-bench workshop outside Aarhus, restoring mid-century Danish chairs and asking why new furniture felt so disposable. The answer became a small catalogue we could make properly: solid frames, replaceable covers, and joints you can tighten rather than glue.", "Today we work with three family workshops in Denmark and Portugal, buying oak and walnut board by board and finishing every surface with natural oils instead of lacquer. Each design is prototyped for a full year of daily use before it earns a place in the collection of ten.", "We publish the numbers other stores bury: width, depth and height, seat height, the size and weight of every box, assembly minutes and a lead time for the finish you actually choose. Measure your wall and your doorway first — then order once."], image: "/img/nr-workshop.webp", stats: [{ value: "10", label: "Pieces in the catalogue" }, { value: "60 days", label: "Trial at home, free collection" }, { value: "10 yr", label: "Frame warranty and spare parts" }] },
   values: [
     { title: "Solid, never veneered", body: "Frames and tops are solid oak or walnut throughout, so edges can be sanded and refinished for decades." },
