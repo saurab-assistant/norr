@@ -35,7 +35,7 @@ export function Header({ store }: { store: Store }) {
         <div className="wrap utility-in">
           <Link href={`${b}#materials`}>Free swatches</Link>
           <span aria-hidden="true">·</span>
-          <Link href={`${b}#delivery`}>60-day trial at home</Link>
+          <Link href={`${b}#delivery`}>60-day trial</Link>
           <span aria-hidden="true">·</span>
           <Link href={`${b}/faq`}>10-year frame warranty</Link>
         </div>
@@ -115,11 +115,11 @@ export function CartDrawer({ store }: { store: Store }) {
     <>
       <div className={`drawer-overlay ${closing ? "out" : ""}`} onClick={close} />
       <aside ref={drawerRef} className={`drawer ${closing ? "out" : ""}`} role="dialog" aria-modal="true" aria-labelledby="drawer-title">
-        <div className="drawer-head"><h3 id="drawer-title">Your cart {items.length > 0 && `(${items.reduce((a, i) => a + i.qty, 0)})`}</h3>
+        <div className="drawer-head"><h3 id="drawer-title">Your bag {items.length > 0 && `(${items.reduce((a, i) => a + i.qty, 0)})`}</h3>
           <button className="icon-btn" data-autofocus aria-label="Close cart" onClick={close}>{I.close}</button></div>
         <div className="drawer-body">
           {items.length === 0 ? (
-            <div className="empty"><h3>Your cart is empty</h3><p>Ten pieces, all measured. Start with the room.</p>
+            <div className="empty"><h3>Your bag is empty</h3><p>Ten pieces, all measured. Start with the room.</p>
               <p style={{ marginTop: "1.4rem" }}><Link className="btn" href={`${b}/shop`} onClick={close}>Start shopping</Link></p></div>
           ) : (<>
             <p style={{ paddingTop: "1.2rem", fontSize: ".92rem" }} aria-live="polite">{toFree > 0 ? <>Add <b>{money(toFree)}</b> more for free shipping</> : <b>Free shipping unlocked ✓</b>}</p>
@@ -145,7 +145,7 @@ export function CartDrawer({ store }: { store: Store }) {
         {items.length > 0 && (
           <div className="drawer-foot">
             <div className="promo-row" style={{ marginTop: 0 }}>
-              <input className="input" placeholder={`Promo code (try ${store.promoCode})`} value={promoInput} onChange={e => setPromoInput(e.target.value)} aria-label="Promo code" />
+              <input className="input" placeholder="Promo code" value={promoInput} onChange={e => setPromoInput(e.target.value)} aria-label="Promo code" />
               <button className="btn ghost" onClick={() => {
                 if (promoInput.trim().toUpperCase() === store.promoCode) { setPromo(promoInput); setPromoMsg(`✓ ${store.promoPct}% discount applied`); }
                 else { setPromo(""); setPromoMsg("That code is not valid."); }

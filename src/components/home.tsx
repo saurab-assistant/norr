@@ -92,7 +92,7 @@ export function StoreHome({ store }: { store: Store }) {
   }, []);
   // On small screens open centred on the room's main piece, not its left edge.
   useEffect(() => {
-    if (!interacted.current && frameW > 0 && frameW < 700 && maxPan > 0) setOffset(-maxPan * 0.30);
+    if (!interacted.current && frameW > 0 && maxPan > 0) setOffset(-maxPan * (frameW < 700 ? 0.55 : frameW < 1100 ? 0.42 : 0.34));
   }, [frameW, maxPan]);
 
   useEffect(() => {
@@ -115,7 +115,7 @@ export function StoreHome({ store }: { store: Store }) {
 
   const goRoom = useCallback((id: RoomId, pushHash = true) => {
     cancelAnimationFrame(raf.current);
-    setRoomId(id); setSelected(null); setOffset(frameRef.current && frameRef.current.clientWidth < 700 ? -maxPan * 0.30 : 0);
+    setRoomId(id); setSelected(null); setOffset(-maxPan * (frameRef.current && frameRef.current.clientWidth < 700 ? 0.55 : frameRef.current && frameRef.current.clientWidth < 1100 ? 0.42 : 0.34));
     if (pushHash) history.replaceState(null, "", `#room-${id}`);
   }, [maxPan]);
 
@@ -197,11 +197,27 @@ export function StoreHome({ store }: { store: Store }) {
   return (
     <div className="norr-home">
       <section className="room-tool" aria-label="Norr rooms">
-        <div className="pano-frame" ref={frameRef} tabIndex={0} role="region"
-          aria-label={`${scene.label} room panorama. Drag or use arrow keys to pan. ${scene.hotspots.length} numbered pieces.`}
-          onKeyDown={onFrameKey}
-          onPointerDown={onPointerDown} onPointerMove={onPointerMove}
-          onPointerUp={endDrag} onPointerCancel={endDrag}>
+        <div className="wrap hero-grid">
+          <div className="hero-copy">
+            <p className="eyebrow hero-eyebrow">Copenhagen · Ten pieces only</p>
+            <h1><span className="hero-line">Made slowly.</span><span className="hero-line"><em>Measured honestly.</em></span></h1>
+            <p className="hero-sub">Solid oak, walnut and wool from small workshops in Denmark and Portugal.</p>
+            <a className="hero-cta" href="#pieces">Explore the collection</a>
+            {heroPiece && (
+              <button type="button" className="hero-caption" onClick={() => setSelected(s => s === heroPiece.slug ? null : heroPiece.slug)}
+                aria-pressed={selected === heroPiece.slug}
+                aria-label={`Pictured: ${heroPiece.name}, from ${money(heroPiece.price)}. See fit details.`}>
+                Pictured — <b>{heroPiece.name}</b> · from {money(heroPiece.price)}
+              </button>
+            )}
+            <p className="hero-note">Drag the room to walk through it. Tap a piece to see whether it fits your wall.</p>
+          </div>
+          <div className="hero-stage">
+            <div className="pano-frame" ref={frameRef} tabIndex={0} role="region"
+              aria-label={`${scene.label} room panorama. Drag or use arrow keys to pan. ${scene.hotspots.length} pieces.`}
+              onKeyDown={onFrameKey}
+              onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+              onPointerUp={endDrag} onPointerCancel={endDrag}>
           <div className="pano-inner" ref={innerRef} style={{ transform: `translateX(${offset}px)` }}>
             <Image key={scene.id} src={scene.image} alt={scene.alt} fill priority={roomId === "living"}
               sizes="210vw" draggable={false} className="pano-img" />
@@ -218,8 +234,10 @@ export function StoreHome({ store }: { store: Store }) {
             {scene.hotspots.map((h, i) => {
               const p = bySlug.get(h.slug)!;
               const fit = fitState(p, roomWidth);
+              const screenX = frameW > 0 ? (h.x / 100) * innerW + offset : 999;
+              const inFrame = frameW === 0 || (screenX > 20 && screenX < frameW - 20);
               return (
-                <button key={h.slug} type="button"
+                <button key={h.slug} type="button" tabIndex={inFrame ? 0 : -1} aria-hidden={!inFrame}
                   className={`hotspot fit-${fit} ${selected === h.slug ? "on" : ""}`}
                   style={{ left: `${h.x}%`, top: `${h.y}%` }}
                   aria-pressed={selected === h.slug}
@@ -231,29 +249,21 @@ export function StoreHome({ store }: { store: Store }) {
               );
             })}
           </div>
-          <div className="pano-scrim" aria-hidden="true" />
-          <div className="hero-copy">
-            <h1>Made slowly.<br />Measured honestly.</h1>
-            <p>Ten pieces in solid oak, walnut and wool, from small workshops in Denmark and Portugal — for rooms that hold their light.</p>
-            <a className="hero-cta" href="#pieces">Explore the collection</a>
-            {heroPiece && (
-              <button type="button" className="hero-caption" onClick={() => setSelected(s => s === heroPiece.slug ? null : heroPiece.slug)}
-                aria-pressed={selected === heroPiece.slug}
-                aria-label={`Pictured: ${heroPiece.name}, from ${money(heroPiece.price)}. See fit details.`}>
-                Pictured — <b>{heroPiece.name}</b> · from {money(heroPiece.price)}
-              </button>
-            )}
-          </div>
-          <div className="room-tabs" role="tablist" aria-label="Choose a room">
-            {ROOMS.map(r => (
-              <button key={r.id} role="tab" id={`tab-room-${r.id}`} aria-selected={roomId === r.id}
-                className={`room-tab ${roomId === r.id ? "on" : ""}`} onClick={() => goRoom(r.id)}>
-                {r.label}
-              </button>
-            ))}
-          </div>
-          <div className="pano-ruler" aria-hidden="true">
-            <span className="ruler-window" style={{ left: `${panFrac * (1 - visibleFrac) * 100}%`, width: `${visibleFrac * 100}%` }} />
+              <div className="pano-ruler" aria-hidden="true">
+                <span className="ruler-window" style={{ left: `${panFrac * (1 - visibleFrac) * 100}%`, width: `${visibleFrac * 100}%` }} />
+              </div>
+            </div>
+            <div className="hero-stage-bar">
+              <div className="room-tabs" role="tablist" aria-label="Choose a room">
+                {ROOMS.map(r => (
+                  <button key={r.id} role="tab" id={`tab-room-${r.id}`} aria-selected={roomId === r.id}
+                    className={`room-tab ${roomId === r.id ? "on" : ""}`} onClick={() => goRoom(r.id)}>
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+              <span className="hero-stage-hint" aria-hidden="true">Drag to explore →</span>
+            </div>
           </div>
         </div>
         <div className="wrap">
@@ -299,6 +309,15 @@ export function StoreHome({ store }: { store: Store }) {
         <ShopGrid store={store} products={store.products} roomWidth={roomWidth} />
       </section>
 
+      <section className="interlude" aria-label="The dining room">
+        <span className="interlude-img"><Image loading="eager" src="/img/nr-room-dining.webp" alt="Oak dining table under black pendants in a limewash dining room" fill sizes="100vw" /></span>
+        <div className="wrap interlude-copy">
+          <p className="eyebrow">The long table</p>
+          <h2 className="display">Rooms are not filled.<br /><em>They are composed.</em></h2>
+          <Link className="link-arrow" href={`${b}/collections/tables`}>Tables &amp; storage</Link>
+        </div>
+      </section>
+
       <section className="materials" id="materials" aria-label="Materials and free swatches">
         <div className="wrap">
           <div className="section-head"><h2 className="display">Oak, walnut, wool, linen.</h2></div>
@@ -306,7 +325,7 @@ export function StoreHome({ store }: { store: Store }) {
           <div className="material-grid">
             {SWATCHES.map(s => (
               <figure key={s.id} className="material-card">
-                <span className="material-img"><Image src={s.image} alt={`${s.label} material close-up`} fill sizes="(max-width:720px) 50vw, 25vw" /></span>
+                <span className="material-img"><Image loading="eager" src={s.image} alt={`${s.label} material close-up`} fill sizes="(max-width:720px) 50vw, 25vw" /></span>
                 <figcaption><b>{s.label}</b><span>{s.note}</span></figcaption>
               </figure>
             ))}
@@ -345,7 +364,7 @@ export function StoreHome({ store }: { store: Store }) {
       <section className="section wrap" aria-label="Workshop">
         <div className="workshop-grid">
           <span className="workshop-img">
-            <Image src="/img/nr-workshop.webp" alt="Oak chair frame joint on a workshop bench with hand tools" fill sizes="(max-width:900px) 92vw, 50vw" />
+            <Image loading="eager" src="/img/nr-workshop.webp" alt="Oak chair frame joint on a workshop bench with hand tools" fill sizes="(max-width:900px) 92vw, 50vw" />
           </span>
           <div>
             <h2 className="display">Made in small workshops.</h2>
@@ -370,7 +389,7 @@ export function StoreHome({ store }: { store: Store }) {
           {store.articles.map(a => (
             <article key={a.slug} className="article-card">
               <Link href={`${b}/journal/${a.slug}`}><div className="card-img">
-                <Image src={a.image} alt={a.title} fill sizes="(max-width:720px) 92vw, 33vw" /></div></Link>
+                <Image loading="eager" src={a.image} alt={a.title} fill sizes="(max-width:720px) 92vw, 33vw" /></div></Link>
               <p className="meta">{a.date} · {a.readMins} min read</p>
               <h3><Link href={`${b}/journal/${a.slug}`}>{a.title}</Link></h3>
               <p>{a.excerpt}</p>

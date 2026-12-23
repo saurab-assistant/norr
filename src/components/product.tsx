@@ -125,12 +125,7 @@ export function ProductCard({ store, product, roomWidth = 300 }: { store: Store;
           </button>
         </div>
         <DimensionLine product={product} />
-        <p className="card-meta">
-          <span className="mat-dots" aria-label={`Materials: ${product.materials.join(", ")}`}>
-            {product.materials.map(m => <i key={m} style={{ background: MATERIAL_DOT[m] || "#C9D8DE" }} title={m} />)}
-          </span>
-          <span>{product.materials.join(" · ")} · {product.leadTime.label.toLowerCase()}</span>
-        </p>
+        <p className="card-meta"><span>{product.materials.join(" · ")}</span></p>
         <p className={`fit-tag fit-${fit}`}>{fitLabel(product, roomWidth)}</p>
       </div>
     </article>
