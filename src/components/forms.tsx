@@ -86,10 +86,10 @@ export function FaqList({ store }: { store: Store }) {
 }
 
 export const SWATCHES = [
-  { id: "oak", label: "Oak", note: "Solid, oil finish", image: "/img/nr-mat-oak.webp" },
-  { id: "walnut", label: "Walnut", note: "Solid, oil finish", image: "/img/nr-mat-walnut.webp" },
-  { id: "wool", label: "Wool", note: "Oat / slate / moss", image: "/img/nr-mat-wool.webp" },
-  { id: "linen", label: "Linen", note: "Stone, washable", image: "/img/nr-mat-linen.webp" },
+  { id: "oak", label: "Oak", note: "Solid, oil finish", image: "/img/nr-mat-oak-v2.webp" },
+  { id: "walnut", label: "Walnut", note: "Solid, oil finish", image: "/img/nr-mat-walnut-v2.webp" },
+  { id: "wool", label: "Wool", note: "Oat / slate / moss", image: "/img/nr-mat-wool-v2.webp" },
+  { id: "linen", label: "Linen", note: "Stone, washable", image: "/img/nr-mat-linen-v2.webp" },
 ] as const;
 
 /* Free-swatch demo form: pick up to 4, leave an email. Nothing is sent. */

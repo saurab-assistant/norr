@@ -45,9 +45,8 @@ export function WallAffordance({ value, onChange }: { value: number; onChange: (
 
 export function DimensionLine({ product }: { product: Product }) {
   return (
-    <p className="dim-line" aria-label={`Dimensions ${dimsLabel(product)}${product.seatH ? `, seat height ${product.seatH} centimetres` : ""}`}>
-      <span className="dim-rule" aria-hidden="true"><i /><i /></span>
-      <span>{dimsLabel(product)}{product.extendsTo ? ` → ${product.extendsTo}` : ""}{product.seatH ? ` · seat ${product.seatH}` : ""}</span>
+    <p className="dim-line" aria-label={`Dimensions ${dimsLabel(product)}${product.extendsTo ? `, extends to ${product.extendsTo} centimetres` : ""}${product.seatH ? `, seat height ${product.seatH} centimetres` : ""}. ${product.materials.join(", ")}`}>
+      {dimsLabel(product)} · {product.materials.join(" · ")}
     </p>
   );
 }
@@ -84,7 +83,7 @@ export function ProductCard({ store, product, roomWidth = 300 }: { store: Store;
   return (
     <article ref={cardRef} className="card">
       <div className="card-img">
-        <Link href={`/${store.slug}/products/${product.slug}`} aria-label={`${product.name}, ${dimsLabel(product)}`}>
+        <Link href={`/${store.slug}/products/${product.slug}`} aria-label={`${product.name}, ${dimsLabel(product)}. ${fitLabel(product, roomWidth)}`}>
           <Image src={product.images[0]} alt={product.name} fill sizes="(max-width:720px) 50vw, 25vw" />
         </Link>
         
@@ -116,17 +115,16 @@ export function ProductCard({ store, product, roomWidth = 300 }: { store: Store;
       </div>
       <div className="card-body">
         <p className="cat">{product.rooms.map(r => ROOM_LABEL[r]).join(" · ")}</p>
-        <h3><Link href={`/${store.slug}/products/${product.slug}`}>{product.name}</Link></h3>
+        <h3><Link href={`/${store.slug}/products/${product.slug}`}><span className="card-name">{product.name}</span></Link></h3>
         <div className="card-foot">
           <p className="price">from {money(product.price)}</p>
           <button ref={quickBtnRef} className="add-link" aria-live="polite" aria-haspopup="dialog"
             aria-label={`Choose options for ${product.name} and add to bag`} onClick={() => setChoosing(true)}>
-            {added ? "Added ✓" : "Add +"}
+            {added ? "Added ✓" : <>Add <span className="add-mark" aria-hidden="true">+</span></>}
           </button>
         </div>
         <DimensionLine product={product} />
-        <p className="card-meta"><span>{product.materials.join(" · ")}</span></p>
-        <p className={`fit-tag fit-${fit}`}>{fitLabel(product, roomWidth)}</p>
+        {fit !== "fits" && <p className={`fit-tag fit-${fit}`}>{fitLabel(product, roomWidth)}</p>}
       </div>
     </article>
   );

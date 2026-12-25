@@ -584,7 +584,7 @@ body{background:#F3EFE6}
 .display em,.hero-copy h1 em,.interlude h2 em{font-style:italic;font-weight:300}
 h2.display{font-size:clamp(2.5rem,4.4vw,4rem)}
 .page-hero h1{font-size:clamp(2.9rem,5vw,4.6rem)}
-.page-enter{animation:pageIn .85s cubic-bezier(.22,.8,.3,1) both}
+.page-enter{animation:pageIn .85s cubic-bezier(.22,.8,.3,1) backwards}
 @keyframes pageIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 section[id]{scroll-margin-top:148px}
 /* tap targets + contrast fixes */
@@ -796,3 +796,167 @@ section[id]{scroll-margin-top:148px}
 .page-hero{padding-top:clamp(1.8rem,3vw,2.8rem)}
 .toolbar{margin-bottom:1.7rem}
 .card-body{padding-top:.85rem}
+
+/* ===== EXPERIENCE PASS 2026-12-25 — walking pace. Scroll choreography, a hero
+   framed on the main piece, quieter cards, showroom rhythm, a gallery you can
+   lean into, and an ink-green delivery band. One easing throughout. ===== */
+.store{--ease:cubic-bezier(.22,.8,.3,1);--ink-green:#1E2B26;--brass-deep:#765A2F;--brass-light:#CDB07A;
+  --gutter:clamp(1.25rem,4.5vw,4rem)}
+.cat,.hero-copy .hero-eyebrow{color:var(--brass-deep)}
+
+/* --- 1. choreography. data-reveal is only ever set by MotionLayer --- */
+@media(prefers-reduced-motion:no-preference){
+  .motion-on [data-reveal="copy"]{opacity:0;transform:translateY(28px)}
+  .motion-on [data-reveal="copy"][data-in]{opacity:1;transform:none;
+    transition:opacity 1s var(--ease) var(--rd,0s),transform 1s var(--ease) var(--rd,0s)}
+  .motion-on [data-reveal="img"]{clip-path:inset(6% 4%)}
+  .motion-on [data-reveal="img"] img{scale:1.06}
+  .motion-on [data-reveal="img"][data-in]{clip-path:inset(0% 0%);transition:clip-path 1.4s var(--ease) var(--rd,0s)}
+  .motion-on [data-reveal="img"][data-in] img{scale:1;
+    transition:scale 1.4s var(--ease) var(--rd,0s),transform 1.6s var(--ease)}
+  .motion-on .workshop-img[data-reveal="img"][data-in] img{transition:scale 1.4s var(--ease) var(--rd,0s)}
+}
+@media print{
+  .motion-on [data-reveal]{opacity:1!important;transform:none!important;clip-path:none!important}
+}
+.page-curtain{position:fixed;inset:0;z-index:80;background:var(--ink-green);pointer-events:none;
+  visibility:hidden;transform:scaleY(0);transform-origin:top;animation:curtainUp .7s var(--ease) backwards}
+@keyframes curtainUp{from{visibility:visible;transform:scaleY(1)}to{visibility:hidden;transform:scaleY(0)}}
+
+/* header: the margin gives back exactly what the padding loses, so the page never shifts */
+.header{transition:margin-bottom .5s var(--ease),background .5s,border-color .5s}
+.header-in{transition:padding .5s var(--ease)}
+.header.scrolled{background:rgba(243,239,230,.86);backdrop-filter:blur(18px) saturate(1.1);
+  border-bottom-color:var(--line);margin-bottom:1.5rem}
+.header.scrolled .header-in{padding-top:.6rem;padding-bottom:.6rem}
+.header-progress{position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--brass);
+  transform:scaleX(var(--scroll,0));transform-origin:left;pointer-events:none}
+
+/* --- 2. hero --- */
+.hero-stage{container-type:inline-size}
+/* 71cqw tall = a panorama 2.13x the frame, the most that still holds the whole sofa */
+.pano-frame{height:min(72svh,680px,71cqw);min-height:220px}
+.pano-img{opacity:0;animation:none;transition:opacity 0s 1.1s}
+.pano-img.on{opacity:1;z-index:1;transition:none;animation:roomIn 1.1s var(--ease) both}
+@keyframes roomIn{from{opacity:0;scale:1.025}to{opacity:1;scale:1}}
+.pano-drag{position:absolute;left:0;top:0;z-index:6;width:68px;height:68px;border-radius:50%;display:none;place-items:center;
+  background:rgba(30,43,38,.78);color:#F3EFE6;font-size:.72rem;font-weight:500;letter-spacing:.12em;
+  pointer-events:none;opacity:0;transition:opacity .35s var(--ease)}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .pano-drag{display:grid}
+  .pano-frame:hover .pano-drag{opacity:1}
+  .pano-frame .pano-drag[data-off]{opacity:0}
+}
+@media(max-width:1100px){
+  .hero-grid{gap:0}
+  .hero-copy{display:contents}
+  .hero-copy-top{order:1;margin-bottom:1.8rem}
+  .hero-stage{order:2}
+  .hero-copy-bottom{order:3;max-width:640px;padding-top:1.8rem}
+  .hero-copy h1{margin-bottom:0}
+  .hero-eyebrow{margin-bottom:1rem}
+  .hero-copy .hero-note{display:block;margin-top:1.6rem;max-width:44ch}
+  .pano-frame{height:min(62svh,580px,71cqw)}
+}
+@media(max-width:640px){
+  .hero-copy-top{margin-bottom:1.3rem}
+  .hero-stage{margin-inline:calc(-1*var(--gutter))}
+  .hero-stage-bar{padding-inline:var(--gutter);gap:0 .8rem;flex-wrap:wrap}
+  .hero-stage-hint{display:block;font-size:.62rem;letter-spacing:.04em}
+  .room-tabs{gap:1.4rem}
+  .hero-copy-bottom{padding-top:1.4rem}
+}
+
+/* --- 3. cards --- */
+.dim-line{font-size:.86rem;margin-top:.3rem}
+.card .wish{background:none;backdrop-filter:none;opacity:.75;transition:opacity .4s var(--ease),filter .4s var(--ease)}
+.card .wish.on{opacity:1}
+@media(hover:hover){
+  .card .wish{opacity:.6}
+  .card:hover .wish,.card:focus-within .wish,.card .wish.on{opacity:1}
+  .card .wish:hover{filter:drop-shadow(0 0 6px rgba(251,248,241,.95)) drop-shadow(0 1px 8px rgba(43,38,32,.28))}
+}
+.card-body h3 a{display:inline-block;padding:.5rem 0}
+.card-body h3 a:hover{text-decoration:none}
+.card-name{background:linear-gradient(currentColor,currentColor) no-repeat 0 100%/0 1px;padding-bottom:2px;
+  transition:background-size .8s var(--ease)}
+.card:hover .card-name,.card-body h3 a:focus-visible .card-name{background-size:100% 1px}
+.card-img a:focus-visible{position:absolute;inset:0;outline-offset:-4px;z-index:1}
+.card-img a:focus-visible img{transform:scale(1.045)}
+.add-mark{display:inline-block;transition:transform .5s var(--ease)}
+.card:hover .add-mark,.add-link:focus-visible .add-mark{transform:translateX(5px)}
+@media(min-width:1101px){
+  /* middle column hangs lower; the margin is part of the row, so rows can never collide */
+  .grid-products{row-gap:2.6rem}
+  .grid-products .card-img{aspect-ratio:4/5}
+  .grid-products .card:nth-child(3n+2){margin-top:4.5rem}
+  .grid-products .card:nth-child(3n+2) .card-img{aspect-ratio:3/4}
+}
+
+/* --- 4. product gallery --- */
+.gallery-main{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.gal-open{position:absolute;inset:0;z-index:2;width:100%;height:100%;cursor:zoom-in}
+.gal-open:focus-visible{outline-offset:-4px}
+.gal-arrow,.gal-arrow:hover{background:none;backdrop-filter:none}
+.gal-arrow{width:56px;height:56px;border-radius:0;font-size:1.35rem;font-weight:300;opacity:0;
+  text-shadow:0 0 12px rgba(251,248,241,.95),0 0 3px rgba(251,248,241,.8);transition:opacity .4s var(--ease),translate .5s var(--ease)}
+.gal-arrow.prev{left:.3rem}.gal-arrow.next{right:.3rem}
+.gallery-main:hover .gal-arrow,.gallery-main:focus-within .gal-arrow{opacity:1}
+.gal-arrow.prev:hover{translate:-3px 0}.gal-arrow.next:hover{translate:3px 0}
+@media(hover:none){.gal-arrow{opacity:1}}
+.gal-progress{display:flex;gap:.5rem;margin-top:.9rem}
+.gal-progress i{flex:1;height:1px;background:var(--line);position:relative}
+.gal-progress i::after{content:"";position:absolute;inset:-.5px 0;background:var(--brass);transform:scaleX(0);
+  transform-origin:left;transition:transform .9s var(--ease)}
+.gal-progress i.on::after{transform:none}
+.lightbox{position:fixed;inset:0;z-index:130;display:grid;place-items:center;background:var(--ink-green);cursor:zoom-out;
+  touch-action:pan-y pinch-zoom;animation:lightboxIn .5s var(--ease) backwards}
+.lightbox-img{display:block;width:auto;height:auto;max-width:94vw;max-height:84vh;max-height:84svh;cursor:default;
+  animation:roomIn .8s var(--ease) backwards}
+@keyframes lightboxIn{from{opacity:0}to{opacity:1}}
+.lightbox button{color:#F3EFE6;text-shadow:none}
+.lightbox :focus-visible{outline-color:#F3EFE6}
+.lightbox-close{position:absolute;top:.6rem;right:var(--gutter);z-index:4;min-height:44px;padding:.6rem 0;font-size:.8rem;
+  font-weight:500;letter-spacing:.14em}
+.lightbox .gal-arrow{opacity:1;background:rgba(30,43,38,.55)}
+@media(min-width:901px){
+  /* long reference material sits under the gallery so the buy column can stay beside it */
+  .pdp{row-gap:2.6rem}
+  .pdp-info{display:contents}
+  .pdp-media{grid-column:1;grid-row:1}
+  .pdp-more{grid-column:1;grid-row:2}
+  .pdp-buy{grid-column:2;grid-row:1/span 2;position:sticky;top:var(--buy-top,104px);padding-top:.4rem}
+  .pdp-buy .qty-row{margin-bottom:0}
+}
+@media(max-width:640px){
+  /* the flex gap is 2rem; pull the hairlines up to the image they belong to */
+  .gal-progress{order:1;margin-top:-1.2rem}
+  .thumbs{margin-top:-1.1rem}
+}
+
+/* --- 5. architecture and pacing --- */
+.section-head h2.display,.delivery-grid h2.display,.workshop-grid h2.display{font-size:clamp(2.6rem,5vw,4.4rem);font-style:normal}
+.section-head{border-top:1px solid var(--line);padding-top:1.1rem}
+.delivery-grid h2.display,.workshop-grid h2.display{border-top:1px solid var(--line);padding-top:1.1rem;margin-bottom:1rem}
+.norr-home{counter-reset:index}
+.norr-home .section-head::before,.norr-home .delivery-grid h2::before,.norr-home .workshop-grid h2::before{
+  counter-increment:index;content:counter(index,decimal-leading-zero);content:counter(index,decimal-leading-zero) / "";
+  display:block;flex:0 0 100%;font-family:var(--font-body);font-size:.75rem;font-weight:500;line-height:1.6;
+  letter-spacing:.14em;color:var(--brass-deep)}
+.norr-home .delivery-grid h2::before,.norr-home .workshop-grid h2::before{margin-bottom:1rem}
+.materials{background:#E4DCCA;--faint:#5C554B;--line:#CDC1AB}
+/* the band re-points the palette, so every child (links, table, focus ring) follows */
+.delivery{background:var(--ink-green);color:#F3EFE6;
+  --ink:#F3EFE6;--muted:#C6CCBF;--faint:#B3BCAF;--brass-deep:var(--brass-light);
+  --line:rgba(205,176,122,.45);--line-soft:rgba(205,176,122,.26)}
+.delivery .package-table{border-top-color:var(--brass-light)}
+.interlude-img{height:min(92svh,820px)}
+.interlude::after{background:linear-gradient(to top,rgba(24,34,30,.74) 0%,rgba(24,34,30,.5) 26%,rgba(24,34,30,.18) 52%,rgba(24,34,30,0) 76%)}
+@media(max-width:640px){.interlude-img{height:min(78svh,640px)}}
+
+@media(prefers-reduced-motion:reduce){
+  .page-curtain{display:none}
+  .lightbox,.lightbox-img,.pano-img.on{animation:none}
+  .pano-img{transition:none}
+  .card:hover .card-img img,.card-img a:focus-visible img,.card:hover .add-mark,.add-link:focus-visible .add-mark{transform:none}
+}

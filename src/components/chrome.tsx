@@ -20,6 +20,22 @@ export function Header({ store }: { store: Store }) {
   const { count, setDrawerOpen, wishlist } = useCart();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const headerRef = useRef<HTMLElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = window.scrollY, max = document.documentElement.scrollHeight - window.innerHeight;
+      setScrolled(was => was ? y > 6 : y > 24); // hysteresis: no flicker at the threshold
+      headerRef.current?.style.setProperty("--scroll", max > 0 ? Math.min(1, Math.max(0, y / max)).toFixed(4) : "0");
+    };
+    const on = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("scroll", on); window.removeEventListener("resize", on); };
+  }, [pathname]);
   const b = `/${store.slug}`;
   const links: [string, string][] = [
     ["Rooms", b],
@@ -40,7 +56,7 @@ export function Header({ store }: { store: Store }) {
           <Link href={`${b}/faq`}>10-year frame warranty</Link>
         </div>
       </div>
-      <header className="header">
+      <header ref={headerRef} className={`header ${scrolled ? "scrolled" : ""}`}>
         <div className="wrap header-in">
           <button className="icon-btn burger" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? I.close : I.menu}</button>
           <Link className="logo" href={b} aria-label="NORR — home">NORR<span>Copenhagen</span></Link>
@@ -61,6 +77,7 @@ export function Header({ store }: { store: Store }) {
           <Link className="navlink" href={`${b}/faq`} onClick={() => setOpen(false)}>FAQ — delivery, doorway, returns</Link>
           <Link className="navlink" href={`${b}/contact`} onClick={() => setOpen(false)}>Contact</Link>
         </div>
+        <span className="header-progress" aria-hidden="true" />
       </header>
     </>
   );

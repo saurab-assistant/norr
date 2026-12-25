@@ -2,6 +2,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Product, Store } from "../lib/types";
 import { useCart } from "../lib/cart";
 import { money } from "../lib/format";
@@ -109,6 +110,71 @@ function DimensionElevation({ product }: { product: Product }) {
   );
 }
 
+const SWIPE_PX = 40;
+/* Horizontal swipe or mouse drag. Vertical movement is left to the page (touch-action: pan-y). */
+function useSwipe(onStep: (d: number) => void) {
+  const start = useRef<{ id: number; x: number; y: number } | null>(null);
+  const swipedAt = useRef(0);
+  return {
+    justSwiped: () => Date.now() - swipedAt.current < 300,
+    handlers: {
+      onPointerDown: (e: React.PointerEvent) => { if (e.isPrimary && e.button === 0) start.current = { id: e.pointerId, x: e.clientX, y: e.clientY }; },
+      onPointerUp: (e: React.PointerEvent) => {
+        const s = start.current; start.current = null;
+        if (!s || s.id !== e.pointerId) return;
+        const dx = e.clientX - s.x;
+        if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(e.clientY - s.y)) return;
+        swipedAt.current = Date.now();
+        onStep(dx < 0 ? 1 : -1);
+      },
+      onPointerCancel: () => { start.current = null; },
+    },
+  };
+}
+
+function Lightbox({ product, index, onStep, onClose }: { product: Product; index: number; onStep: (d: number) => void; onClose: () => void }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const n = product.images.length;
+  const swipe = useSwipe(d => { if (n > 1) onStep(d); });
+  useEffect(() => {
+    const invoker = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    boxRef.current?.querySelector<HTMLElement>(".lightbox-close")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (n > 1 && e.key === "ArrowRight") { e.preventDefault(); onStep(1); }
+      if (n > 1 && e.key === "ArrowLeft") { e.preventDefault(); onStep(-1); }
+      if (e.key === "Tab" && boxRef.current) {
+        const f = [...boxRef.current.querySelectorAll<HTMLElement>("button")];
+        const first = f[0], last = f[f.length - 1], at = document.activeElement;
+        if (e.shiftKey ? at === first : at === last) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      invoker?.focus?.({ preventScroll: true });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return createPortal(
+    <div ref={boxRef} className="lightbox" role="dialog" aria-modal="true" aria-label={`${product.name}, enlarged image`}
+      {...swipe.handlers}
+      onClick={e => { if (!swipe.justSwiped() && !(e.target as Element).closest("img,button")) onClose(); }}>
+      <button type="button" className="lightbox-close" aria-label="Close enlarged image" onClick={onClose}>Close</button>
+      <Image key={index} className="lightbox-img" src={product.images[index]} alt={`${product.name} — view ${index + 1}`}
+        width={2000} height={1600} sizes="94vw" loading="eager" draggable={false} />
+      {n > 1 && <>
+        <button type="button" className="gal-arrow prev" aria-label="Previous image" onClick={() => onStep(-1)}>←</button>
+        <button type="button" className="gal-arrow next" aria-label="Next image" onClick={() => onStep(1)}>→</button>
+      </>}
+    </div>,
+    document.querySelector(".store") || document.body
+  );
+}
+
 export function PdpBuy({ store, product }: { store: Store; product: Product }) {
   const { add, toggleWish, isWished, showToast } = useCart();
   const [img, setImg] = useState(0);
@@ -117,18 +183,31 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
   const [added, setAdded] = useState(false);
   const [showBar, setShowBar] = useState(false);
   const buyRef = useRef<HTMLDivElement>(null);
-  const touchX = useRef<number | null>(null);
+  const columnRef = useRef<HTMLDivElement>(null);
+  const [zoomed, setZoomed] = useState(false);
   const wished = isWished(product.slug);
   const variantLabel = product.variants.map((v, i) => `${v.name}: ${sel[i]}`).join(" · ");
   const unitPrice = variantPrice(product.price, product.variants, sel);
   const n = product.images.length;
-  const step = (d: number) => setImg((img + d + n) % n);
+  const step = (d: number) => setImg(i => (i + d + n) % n);
+  const swipe = useSwipe(d => { if (n > 1) step(d); });
   const room = product.rooms[0];
 
   useEffect(() => {
     const el = buyRef.current; if (!el) return;
     const io = new IntersectionObserver(([e]) => setShowBar(!e.isIntersecting && e.boundingClientRect.top < 0), { threshold: 0 });
     io.observe(el); return () => io.disconnect();
+  }, []);
+
+  // Sticky buy column: when it is taller than the screen, stick once its end is in view
+  // rather than pinning its top and leaving "Add to bag" below the fold.
+  useEffect(() => {
+    const el = columnRef.current; if (!el) return;
+    const place = () => el.style.setProperty("--buy-top", `${Math.min(104, window.innerHeight - el.offsetHeight - 24)}px`);
+    place();
+    const ro = new ResizeObserver(place); ro.observe(el);
+    window.addEventListener("resize", place);
+    return () => { ro.disconnect(); window.removeEventListener("resize", place); };
   }, []);
 
   const doAdd = () => {
@@ -139,19 +218,24 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
   return (
     <div className="pdp">
       <div className="pdp-media">
-        <div className="gallery-main"
-          onTouchStart={e => { touchX.current = e.touches[0].clientX; }}
-          onTouchEnd={e => { if (touchX.current === null) return; const dx = e.changedTouches[0].clientX - touchX.current; if (Math.abs(dx) > 42) step(dx < 0 ? 1 : -1); touchX.current = null; }}>
+        <div className="gallery-main" role="group" aria-label={`Images of ${product.name}`} {...swipe.handlers}
+          onKeyDown={e => {
+            if (n < 2 || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
+            e.preventDefault(); step(e.key === "ArrowRight" ? 1 : -1);
+          }}>
           {product.images.map((src, i) => (
             <Image key={src + i} className={`gal-img ${i === img ? "on" : ""}`} src={src} alt={i === img ? `${product.name} — view ${i + 1}` : ""} fill sizes="(max-width:900px) 92vw, 50vw" priority={i === 0} aria-hidden={i !== img} />
           ))}
           
+          <button type="button" className="gal-open" aria-haspopup="dialog" aria-label={`Enlarge image ${img + 1} of ${product.name}`}
+            onClick={e => { if (swipe.justSwiped()) return; e.currentTarget.focus(); setZoomed(true); }} />
           {n > 1 && <>
-            <button className="gal-arrow prev" aria-label="Previous image" onClick={() => step(-1)}>‹</button>
-            <button className="gal-arrow next" aria-label="Next image" onClick={() => step(1)}>›</button>
-            <span className="gal-count" aria-live="polite">{img + 1} / {n}</span>
+            <button type="button" className="gal-arrow prev" aria-label="Previous image" onClick={() => step(-1)}>←</button>
+            <button type="button" className="gal-arrow next" aria-label="Next image" onClick={() => step(1)}>→</button>
+            <span className="sr-only" aria-live="polite">Image {img + 1} of {n}</span>
           </>}
         </div>
+        {n > 1 && <div className="gal-progress" aria-hidden="true">{product.images.map((src, i) => <i key={src + i} className={i === img ? "on" : ""} />)}</div>}
         {n > 1 && (
           <div className="thumbs">{product.images.map((src, i) => (
             <button key={i} className={`thumb ${img === i ? "on" : ""}`} onClick={() => setImg(i)} aria-label={`View image ${i + 1} of ${product.name}`} aria-pressed={img === i}>
@@ -162,6 +246,7 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
         <p className="pdp-room-link"><Link className="link-arrow" href={`/${store.slug}#room-${room}`}>See it in the {ROOM_LABEL[room].toLowerCase()} room →</Link></p>
       </div>
       <div className="pdp-info">
+        <div className="pdp-buy" ref={columnRef}>
         <p className="crumbs"><Link href={`/${store.slug}`}>Rooms</Link> / <Link href={`/${store.slug}/shop`}>Pieces</Link> / <Link href={`/${store.slug}/collections/${product.collection}`}>{store.collections.find(c => c.slug === product.collection)?.name || product.collection}</Link> / {product.name}</p>
         <h1 className="display">{product.name}</h1>
         <p className="pdp-short">{product.short}</p>
@@ -197,6 +282,8 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
             <svg width="20" height="20" viewBox="0 0 24 24" fill={wished ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 20.5C7 16.5 3.5 13.2 3.5 9.3 3.5 6.4 5.7 4.5 8.2 4.5c1.6 0 3 .8 3.8 2.1.8-1.3 2.2-2.1 3.8-2.1 2.5 0 4.7 1.9 4.7 4.8 0 3.9-3.5 7.2-8.5 11.2Z" /></svg>
           </button>
         </div>
+        </div>
+        <div className="pdp-more">
         <div className="spec-table" role="table" aria-label="Measurements and delivery">
           <p role="row"><span>Dimensions</span><b>{dimsLabel(product)}{product.extendsTo ? `, extends to ${product.extendsTo} cm` : ""}</b></p>
           {product.seatH && <p role="row"><span>Seat height</span><b>{product.seatH} cm</b></p>}
@@ -213,7 +300,9 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
           <div><b>Delivery</b>Free over {money(store.freeShipOver)} · flat {money(store.shipFlat)} below</div>
         </div>
         <ul className="details-list">{product.details.map(d => <li key={d}>{d}</li>)}</ul>
+        </div>
       </div>
+      {zoomed && <Lightbox product={product} index={img} onStep={step} onClose={() => setZoomed(false)} />}
       {showBar && <div className="sticky-atc show">
         <div className="sticky-atc-in wrap">
           <div className="sticky-meta"><b>{product.name}</b><span>{dimsLabel(product)} · {money(unitPrice)}</span></div>

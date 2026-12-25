@@ -17,6 +17,11 @@ import { Newsletter, SwatchForm, SWATCHES } from "./forms";
    a cm progress ruler, and one wall-width control that re-annotates the
    hotspots and every catalogue card below. Motion is spatial only. */
 
+/* Horizontal centre of each room's main piece, as a fraction of the panorama.
+   The stage height is capped against its width in CSS so the whole piece fits. */
+const ROOM_FOCUS: Record<RoomId, number> = { living: 0.535, dining: 0.57, work: 0.48 };
+const SETTLE_PX = 70, SETTLE_MS = 1600;
+
 function FitCard({ store, product, roomWidth, room, onClose }: {
   store: Store; product: Product; roomWidth: number; room: RoomId; onClose: () => void;
 }) {
@@ -74,6 +79,10 @@ export function StoreHome({ store }: { store: Store }) {
   const drag = useRef<{ id: number; startX: number; startOffset: number; lastX: number; lastT: number; v: number; moved: boolean } | null>(null);
   const suppressClick = useRef(0);
   const raf = useRef<number>(0);
+  const dragLabel = useRef<HTMLSpanElement>(null);
+  const [framing, setFraming] = useState(0); // bumped on every room choice
+  const settled = useRef(-1);
+  const [warm, setWarm] = useState(false); // other rooms' images mounted, ready to crossfade
 
   const scene = ROOMS.find(r => r.id === roomId)!;
   const bySlug = useMemo(() => new Map(store.products.map(p => [p.slug, p])), [store]);
@@ -90,10 +99,25 @@ export function StoreHome({ store }: { store: Store }) {
     setFrameW(f.clientWidth);
     setMaxPan(Math.max(0, i.clientWidth - f.clientWidth));
   }, []);
-  // On small screens open centred on the room's main piece, not its left edge.
+  // Open every room centred on its main piece, easing the last few pixels into place.
   useEffect(() => {
-    if (!interacted.current && frameW > 0 && maxPan > 0) setOffset(-maxPan * (frameW < 700 ? 0.55 : frameW < 1100 ? 0.42 : 0.34));
-  }, [frameW, maxPan]);
+    if (interacted.current || frameW === 0 || maxPan === 0) return;
+    const target = clamp(frameW / 2 - ROOM_FOCUS[roomId] * (frameW + maxPan));
+    const alreadySettled = settled.current === framing;
+    settled.current = framing;
+    if (alreadySettled || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setOffset(target); return; }
+    const from = clamp(target + SETTLE_PX), t0 = performance.now();
+    setOffset(from);
+    const tick = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - t0) / SETTLE_MS));
+      setOffset(from + (target - from) * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) raf.current = requestAnimationFrame(tick);
+    };
+    raf.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf.current);
+  }, [frameW, maxPan, roomId, framing, clamp]);
+
+  useEffect(() => { const t = setTimeout(() => setWarm(true), 1500); return () => clearTimeout(t); }, []);
 
   useEffect(() => {
     measure();
@@ -115,9 +139,10 @@ export function StoreHome({ store }: { store: Store }) {
 
   const goRoom = useCallback((id: RoomId, pushHash = true) => {
     cancelAnimationFrame(raf.current);
-    setRoomId(id); setSelected(null); setOffset(-maxPan * (frameRef.current && frameRef.current.clientWidth < 700 ? 0.55 : frameRef.current && frameRef.current.clientWidth < 1100 ? 0.42 : 0.34));
+    interacted.current = false;
+    setWarm(true); setRoomId(id); setSelected(null); setFraming(n => n + 1);
     if (pushHash) history.replaceState(null, "", `#room-${id}`);
-  }, [maxPan]);
+  }, []);
 
   useEffect(() => {
     const fromHash = () => {
@@ -142,6 +167,14 @@ export function StoreHome({ store }: { store: Store }) {
     drag.current = { id: e.pointerId, startX: e.clientX, startOffset: offset, lastX: e.clientX, lastT: performance.now(), v: 0, moved: false };
   };
   const onPointerMove = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse") {
+      if (e.buttons === 0) drag.current = null; // released outside the frame
+      const label = dragLabel.current, box = frameRef.current?.getBoundingClientRect();
+      if (label && box) {
+        label.style.transform = `translate(${e.clientX - box.left}px,${e.clientY - box.top}px) translate(-50%,-50%)`;
+        label.toggleAttribute("data-off", e.buttons !== 0 || !!(e.target as Element).closest(".hotspot"));
+      }
+    }
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     const dx = e.clientX - d.startX;
@@ -178,8 +211,8 @@ export function StoreHome({ store }: { store: Store }) {
     const step = Math.max(120, frameW * 0.35);
     if (e.key === "ArrowRight") { e.preventDefault(); panBy(-step); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); panBy(step); }
-    else if (e.key === "Home") { e.preventDefault(); cancelAnimationFrame(raf.current); setOffset(0); }
-    else if (e.key === "End") { e.preventDefault(); cancelAnimationFrame(raf.current); setOffset(-maxPan); }
+    else if (e.key === "Home") { e.preventDefault(); panBy(maxPan); }
+    else if (e.key === "End") { e.preventDefault(); panBy(-maxPan); }
   };
 
   const pickHotspot = (slug: string) => {
@@ -199,8 +232,11 @@ export function StoreHome({ store }: { store: Store }) {
       <section className="room-tool" aria-label="Norr rooms">
         <div className="wrap hero-grid">
           <div className="hero-copy">
+            <div className="hero-copy-top">
             <p className="eyebrow hero-eyebrow">Copenhagen · Ten pieces only</p>
             <h1><span className="hero-line">Made slowly.</span><span className="hero-line"><em>Measured honestly.</em></span></h1>
+            </div>
+            <div className="hero-copy-bottom">
             <p className="hero-sub">Solid oak, walnut and wool from small workshops in Denmark and Portugal.</p>
             <a className="hero-cta" href="#pieces">Explore the collection</a>
             {heroPiece && (
@@ -211,6 +247,7 @@ export function StoreHome({ store }: { store: Store }) {
               </button>
             )}
             <p className="hero-note">Drag the room to walk through it. Tap a piece to see whether it fits your wall.</p>
+            </div>
           </div>
           <div className="hero-stage">
             <div className="pano-frame" ref={frameRef} tabIndex={0} role="region"
@@ -218,9 +255,12 @@ export function StoreHome({ store }: { store: Store }) {
               onKeyDown={onFrameKey}
               onPointerDown={onPointerDown} onPointerMove={onPointerMove}
               onPointerUp={endDrag} onPointerCancel={endDrag}>
-          <div className="pano-inner" ref={innerRef} style={{ transform: `translateX(${offset}px)` }}>
-            <Image key={scene.id} src={scene.image} alt={scene.alt} fill priority={roomId === "living"}
-              sizes="210vw" draggable={false} className="pano-img" />
+          <div className="pano-inner" ref={innerRef} style={{ transform: frameW === 0 ? `translateX(calc(50cqw - ${ROOM_FOCUS[roomId] * 100}%))` : `translateX(${offset}px)` }}>
+            {ROOMS.map(r => (r.id === roomId || warm) && (
+              <Image key={r.id} src={r.image} alt={r.id === roomId ? r.alt : ""} aria-hidden={r.id !== roomId} fill
+                priority={r.id === "living"} loading={r.id === "living" ? undefined : "eager"}
+                sizes="210vw" draggable={false} className={`pano-img ${r.id === roomId ? "on" : ""}`} />
+            ))}
             {selectedProduct && selectedHotspot && (
               <div className="dim-overlay" key={selectedProduct.slug} aria-hidden="true"
                 style={{
@@ -249,6 +289,7 @@ export function StoreHome({ store }: { store: Store }) {
               );
             })}
           </div>
+              <span className="pano-drag" ref={dragLabel} aria-hidden="true">Drag</span>
               <div className="pano-ruler" aria-hidden="true">
                 <span className="ruler-window" style={{ left: `${panFrac * (1 - visibleFrac) * 100}%`, width: `${visibleFrac * 100}%` }} />
               </div>
